@@ -4,6 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>オセロ（リバーシ）- PC・スマホ最適化＆1万回学習AI</title>
+
+  <!-- Google Analytics 4 (GA4) トラッキングタグ（※ G-XXXXXXXXXX をご自身の測定IDに書き換えてください） -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H1BRMWYGT1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-H1BRMWYGT1', {
+      anonymize_ip: true
+    });
+
+    function sendAnalyticsEvent(eventName, params) {
+      if (typeof gtag === 'function') {
+        gtag('event', eventName, params || {});
+      }
+    }
+  </script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -1519,13 +1536,23 @@
         currentBestMove = null;
         const { black, white } = countDiscs64(board);
         turnBadgeEl.className = "turn-badge end";
+        let resultLabel = "draw";
         if (black > white) {
           turnBadgeEl.textContent = `終局：あなたの勝ち！（${black} 対 ${white}）`;
+          resultLabel = "player_win";
         } else if (white > black) {
           turnBadgeEl.textContent = `終局：CPUの勝ち（${black} 対 ${white}）`;
+          resultLabel = "cpu_win";
         } else {
           turnBadgeEl.textContent = `終局：引き分け（${black} 対 ${white}）`;
         }
+        sendAnalyticsEvent("reversi_game_end", {
+          result: resultLabel,
+          player_score: black,
+          cpu_score: white,
+          cpu_level: cpuLevelSelect.value,
+          support_mode: supportModeSelect.value
+        });
         render();
         return;
       }
@@ -1737,12 +1764,30 @@
 
     // イベントリスナー登録＆初回起動
     supportModeSelect.addEventListener("change", () => {
+      sendAnalyticsEvent("reversi_change_support", {
+        support_mode: supportModeSelect.value
+      });
       recalculateBestMoveForPlayer();
       render();
     });
-    assistCheckbox.addEventListener("change", render);
-    document.getElementById("reset-btn").addEventListener("click", initGame);
-    runSimBtn.addEventListener("click", runTenThousandTraining);
+    assistCheckbox.addEventListener("change", () => {
+      sendAnalyticsEvent("reversi_toggle_assist", {
+        enabled: assistCheckbox.checked
+      });
+      render();
+    });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      sendAnalyticsEvent("reversi_restart", {
+        cpu_level: cpuLevelSelect.value
+      });
+      initGame();
+    });
+    runSimBtn.addEventListener("click", () => {
+      sendAnalyticsEvent("reversi_run_training", {
+        total_games_before: tunedParams.totalGames
+      });
+      runTenThousandTraining();
+    });
 
     applyDefaultResponsivePosition(false);
     renderLabStats();

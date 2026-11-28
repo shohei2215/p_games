@@ -4,6 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AIサポート付きブラウザチェス</title>
+
+  <!-- =========================================================================
+       Google Analytics 4 (GA4) 設定 (GitHub Pages: ./chess/index.html 用)
+       ※公開前に 'G-XXXXXXXXXX' をご自身のGA4測定IDに置き換えてください
+       ========================================================================= -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H1BRMWYGT1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-H1BRMWYGT1', {
+      page_title: 'AIマスターチェス',
+      page_path: '/chess/index.html'
+    });
+  </script>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chess.js (完全なチェスルールエンジン) -->
@@ -94,6 +110,12 @@
   <!-- ヘッダー -->
   <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-5 px-2">
     <div class="flex items-center gap-2.5">
+      <a href="../index.html" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-1 shadow-sm" title="ゲーム一覧ポータルへ戻る">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>一覧</span>
+      </a>
       <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-900/50">
         <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
           <path d="M19 22H5v-2h14v2M17.16 8.26A4.96 4.96 0 0 0 18 5.5C18 3.57 16.43 2 14.5 2c-1.3 0-2.42.72-3 1.79A3.48 3.48 0 0 0 8.5 2C6.57 2 5 3.57 5 5.5c0 1.03.32 1.98.84 2.76A4.98 4.98 0 0 0 4 12c0 2.05 1.23 3.81 3 4.58V18h10v-1.42c1.77-.77 3-2.53 3-4.58 0-1.51-.68-2.86-1.84-3.74Z"/>
@@ -294,7 +316,56 @@
     </aside>
   </main>
 
+  <!-- GitHub Pages マルチゲーム構成用フッター -->
+  <footer class="w-full max-w-6xl mt-6 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-slate-500">
+    <div class="flex items-center gap-3">
+      <a href="../index.html" class="hover:text-slate-300 transition">← ゲームポータル (Top)</a>
+      <span>|</span>
+      <a href="../reversi/index.html" class="hover:text-slate-300 transition">AIオセロへ</a>
+    </div>
+    <div>AI Master Chess • GA4 Analytics Ready</div>
+  </footer>
+
   <script>
+    /**
+     * =========================================================================
+     * 0. Google Analytics 4 (GA4) 安全イベント計測ヘルパー
+     * =========================================================================
+     */
+    const GA_GAME_TITLE = 'chess';
+
+    function getNormalizedGameMode() {
+      const rawMode = document.getElementById('game-mode')?.value || 'human-white';
+      const modeMap = {
+        'human-white': 'ai_white',
+        'human-black': 'ai_black',
+        'pvp': 'pvp',
+        'ai-vs-ai': 'ai_vs_ai'
+      };
+      return modeMap[rawMode] || rawMode;
+    }
+
+    function getCurrentAiDepth() {
+      return parseInt(document.getElementById('ai-depth')?.value || '2', 10);
+    }
+
+    /**
+     * オフライン・広告ブロッカー・測定ID未設定時でもエラーを出さずにGA4へイベント送信
+     */
+    function trackGameEvent(eventName, params = {}) {
+      try {
+        if (typeof gtag === 'function') {
+          gtag('event', eventName, {
+            game_title: GA_GAME_TITLE,
+            ...params
+          });
+        }
+      } catch (err) {
+        // 計測エラーでゲーム進行を妨げないよう握りつぶす
+        console.debug('[GA4 skipped]', eventName, err);
+      }
+    }
+
     /**
      * =========================================================================
      * 1. 高精細チェス駒 SVG アセット定義 (Wikimedia標準準拠ベクターデザイン)
@@ -695,6 +766,10 @@
       rebuildPositionHistory();
       renderBoard();
       updateUI();
+      trackGameEvent('game_start', {
+        game_mode: getNormalizedGameMode(),
+        ai_depth: getCurrentAiDepth()
+      });
       triggerPostMoveActions();
     });
 
@@ -936,7 +1011,7 @@
     /**
      * AI最善手ヒントを計算して矢印とテキストを表示
      */
-    function calculateAndShowHint(forceShow = true) {
+    function calculateAndShowHint(forceShow = true, hintSource = 'manual') {
       if (game.game_over() || isAiThinking) return;
 
       const bestMoveEl = document.getElementById('best-move-display');
@@ -953,6 +1028,14 @@
           const pieceName = PIECE_NAMES_JP[bestMove.piece] || '';
           bestMoveEl.textContent = `${bestMove.san} (${bestMove.from} → ${bestMove.to} / ${pieceName})`;
           reasonEl.textContent = `理由: ${reason}`;
+
+          if (forceShow) {
+            trackGameEvent('ai_hint_used', {
+              hint_type: hintSource,
+              move_number: game.history().length + 1,
+              suggested_move: bestMove.san
+            });
+          }
         } else {
           currentHintMove = null;
           bestMoveEl.textContent = '-';
@@ -1228,28 +1311,46 @@
       const titleEl = document.getElementById('gameover-title');
       const descEl = document.getElementById('gameover-desc');
 
+      let result = 'draw';
+      let endReason = 'fifty_move_rule';
+
       if (game.in_checkmate()) {
-        const winner = game.turn() === 'w' ? '黒' : '白';
+        const isWhiteWin = game.turn() === 'b';
+        const winner = isWhiteWin ? '白' : '黒';
+        result = isWhiteWin ? 'white_win' : 'black_win';
+        endReason = 'checkmate';
         titleEl.textContent = 'チェックメイト！';
         descEl.textContent = `${winner}の勝利です`;
         updateStatusBanner(`終局：${winner}の勝利`, 'emerald');
       } else if (game.in_stalemate()) {
+        endReason = 'stalemate';
         titleEl.textContent = 'ステイルメイト';
         descEl.textContent = '合法手がないため引き分けです';
         updateStatusBanner('終局：引き分け', 'amber');
       } else if (game.in_threefold_repetition()) {
+        endReason = 'threefold_repetition';
         titleEl.textContent = '千日手（同形反復）';
         descEl.textContent = '同一局面が3回出現したため引き分けです';
         updateStatusBanner('終局：引き分け', 'amber');
       } else if (game.insufficient_material()) {
+        endReason = 'insufficient_material';
         titleEl.textContent = '戦力不足';
         descEl.textContent = 'チェックメイト不可能な駒組みのため引き分けです';
         updateStatusBanner('終局：引き分け', 'amber');
       } else {
+        endReason = 'fifty_move_rule';
         titleEl.textContent = '引き分け';
         descEl.textContent = '50手ルール等により引き分けとなりました';
         updateStatusBanner('終局：引き分け', 'amber');
       }
+
+      trackGameEvent('game_end', {
+        game_mode: getNormalizedGameMode(),
+        ai_depth: getCurrentAiDepth(),
+        result: result,
+        end_reason: endReason,
+        total_moves: game.history().length
+      });
 
       modal.classList.remove('hidden');
     }
@@ -1320,6 +1421,11 @@
       const mode = document.getElementById('game-mode').value;
       isBoardFlipped = (mode === 'human-black');
 
+      trackGameEvent('game_start', {
+        game_mode: getNormalizedGameMode(),
+        ai_depth: getCurrentAiDepth()
+      });
+
       renderBoard();
       updateUI();
       triggerPostMoveActions();
@@ -1335,6 +1441,12 @@
       } else if (mode === 'human-white' && isBoardFlipped) {
         isBoardFlipped = false;
       }
+
+      trackGameEvent('mode_change', {
+        game_mode: getNormalizedGameMode(),
+        ai_depth: getCurrentAiDepth()
+      });
+
       renderBoard();
       updateUI();
       triggerPostMoveActions();
@@ -1343,7 +1455,7 @@
     // 自動ヒントトグル変更時のイベント
     document.getElementById('auto-hint-toggle').addEventListener('change', (e) => {
       if (e.target.checked) {
-        calculateAndShowHint(false);
+        calculateAndShowHint(true, 'auto_on');
       } else {
         currentHintMove = null;
         document.getElementById('best-move-display').textContent = '非表示 (ボタンを押して解析)';

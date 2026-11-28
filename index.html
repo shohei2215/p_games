@@ -5,6 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI戦略サポート付きボードゲーム（オセロ・チェス） | 公式サイト</title>
   <meta name="description" content="AIが最善手と戦術理由をリアルタイム解説！オセロ（リバーシ）やチェスをPC・スマホで無料プレイできるブラウザボードゲーム集。" />
+
+  <!-- Google Analytics 4 (GA4) トラッキングタグ（※ G-XXXXXXXXXX をご自身の測定IDに書き換えてください） -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H1BRMWYGT1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-H1BRMWYGT1', {
+      anonymize_ip: true
+    });
+
+    // ゲーム選択クリックをGA4カスタムイベントとして記録
+    function trackGameSelect(gameName, sourceArea) {
+      if (typeof gtag === 'function') {
+        gtag('event', 'select_game', {
+          game_name: gameName,
+          source_area: sourceArea
+        });
+      }
+    }
+  </script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -170,10 +191,10 @@
       </div>
       <!-- ヘッダーにもオセロ・チェスのリンクを設置 -->
       <nav class="header-nav">
-        <a href="./reversi/index.html" style="color:#fca5a5; font-weight:700; text-decoration:none; font-size:0.9rem;">
+        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'header')" style="color:#fca5a5; font-weight:700; text-decoration:none; font-size:0.9rem;">
           オセロを遊ぶ →
         </a>
-        <a href="./chess/index.html" style="color:#38bdf8; font-weight:700; text-decoration:none; font-size:0.9rem;">
+        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'header')" style="color:#38bdf8; font-weight:700; text-decoration:none; font-size:0.9rem;">
           チェスを遊ぶ →
         </a>
       </nav>
@@ -188,11 +209,11 @@
 
       <!-- /reversi/index.html と /chess/index.html へのメインリンク -->
       <div class="cta-group">
-        <a href="./reversi/index.html" class="cta-btn">
+        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'hero')" class="cta-btn">
           <span>⚫⚪ オセロをプレイ</span>
           <span>▶</span>
         </a>
-        <a href="./chess/index.html" class="cta-btn chess">
+        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'hero')" class="cta-btn chess">
           <span>♔ チェスをプレイ</span>
           <span>▶</span>
         </a>
@@ -206,7 +227,7 @@
         <h2>オセロ（リバーシ）</h2>
         <p>10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモードを搭載しています。</p>
         <p style="margin-top:12px;">
-          <a href="./reversi/index.html" style="color:#fca5a5; font-weight:700; text-decoration:none;">▶ オセロを開く</a>
+          <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'card')" style="color:#fca5a5; font-weight:700; text-decoration:none;">▶ オセロを開く</a>
         </p>
       </div>
 
@@ -215,7 +236,7 @@
         <h2>チェス（Chess）</h2>
         <p>奥深い盤面戦略を楽しめるチェスもブラウザですぐに対局可能。PCでもスマホでも快適にお楽しみいただけます。</p>
         <p style="margin-top:12px;">
-          <a href="./chess/index.html" style="color:#38bdf8; font-weight:700; text-decoration:none;">▶ チェスを開く</a>
+          <a href="./chess/index.html" onclick="trackGameSelect('chess', 'card')" style="color:#38bdf8; font-weight:700; text-decoration:none;">▶ チェスを開く</a>
         </p>
       </div>
 
@@ -228,6 +249,9 @@
 
     <footer>
       <p>© 2026 AI Strategy Board Games — Powered by GitHub Pages</p>
+      <p style="margin-top:6px; font-size:0.74rem; color:#64748b;">
+        当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。
+      </p>
     </footer>
   </div>
 </body>
