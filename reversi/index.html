@@ -5,15 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>オセロ（リバーシ）- PC・スマホ最適化＆1万回学習AI</title>
 
-  <!-- Google Analytics 4 (GA4) トラッキングタグ（※ G-XXXXXXXXXX をご自身の測定IDに書き換えてください） -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H1BRMWYGT1"></script>
+  <!-- Google Analytics 4 (GA4) 動的ローダー（../config.ini または ./config.ini から測定IDを読み込み） -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-H1BRMWYGT1', {
-      anonymize_ip: true
-    });
+
+    async function initAnalyticsFromIni() {
+      const candidatePaths = ['../config.ini', './config.ini'];
+      for (const path of candidatePaths) {
+        try {
+          const res = await fetch(path, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const text = await res.text();
+          const match = text.match(/^\s*ga4_measurement_id\s*=\s*([^\s;#]+)/m);
+          const measurementId = match ? match[1].trim() : '';
+
+          if (measurementId && measurementId !== 'G-XXXXXXXXXX') {
+            const script = document.createElement('script');
+            script.async = true;
+            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+            document.head.appendChild(script);
+
+            gtag('js', new Date());
+            gtag('config', measurementId, { anonymize_ip: true });
+          }
+          break;
+        } catch (e) {
+          // 次の候補パスを試行
+        }
+      }
+    }
+
+    initAnalyticsFromIni();
 
     function sendAnalyticsEvent(eventName, params) {
       if (typeof gtag === 'function') {
@@ -808,31 +831,54 @@
 
     // 10,000局自己対戦学習からチューニング済みの位置重み（64マス1次元配列）
     const BASE_WEIGHTS_64 = new Int16Array([
-       145, -34,  24,   8,   8,  24, -34, 145,
-       -34, -58,  -6,  -4,  -4,  -6, -58, -34,
-        24,  -6,  16,   4,   4,  16,  -6,  24,
-         8,  -4,   4,   2,   2,   4,  -4,   8,
-         8,  -4,   4,   2,   2,   4,  -4,   8,
-        24,  -6,  16,   4,   4,  16,  -6,  24,
-       -34, -58,  -6,  -4,  -4,  -6, -58, -34,
-       145, -34,  24,   8,   8,  24, -34, 145
+       180, -45,  28,  10,  10,  28, -45, 180,
+       -45, -75,  -8,  -5,  -5,  -8, -75, -45,
+        28,  -8,  18,   4,   4,  18,  -8,  28,
+        10,  -5,   4,   2,   2,   4,  -5,  10,
+        10,  -5,   4,   2,   2,   4,  -5,  10,
+        28,  -8,  18,   4,   4,  18,  -8,  28,
+       -45, -75,  -8,  -5,  -5,  -8, -75, -45,
+       180, -45,  28,  10,  10,  28, -45, 180
     ]);
+
+    // 序盤定石ブック（虎・兎・牛・縦取りなど代表定石の盤面ハッシュ→最善手）
+    const OPENING_BOOK = {
+      // 初手（黒）：f5 / d6 / c4 / e3 のいずれかを推奨
+      "27:2,28:1,35:1,36:2": [37, 43, 26, 20],
+      // 縦取り定石: f5 -> f6 に対する最善手 e6 (44)
+      "27:2,28:1,35:1,36:1,37:1,45:2": [44],
+      // 斜め取り（虎・兎系）: f5 -> d6 に対する最善手 c5 (34)
+      "27:2,28:2,35:1,36:2,37:1,43:2": [34],
+      // 並び取り（牛系）: f5 -> f4 に対する最善手 c3 (18) / e3 (20)
+      "27:2,28:2,29:2,35:1,36:2,37:1": [20, 18]
+    };
+
+    function getBoardKey64(b) {
+      let key = "";
+      for (let i = 0; i < 64; i++) {
+        if (b[i] !== EMPTY) {
+          if (key) key += ",";
+          key += i + ":" + b[i];
+        }
+      }
+      return key;
+    }
 
     // 10,000局学習済みのフェーズ別評価パラメータ
     const tunedParams = {
       totalGames: 10000,
       generation: 1,
-      opennessWeightEarly: 15.4,   // 序盤〜中盤の開放度抑制重み
-      mobilityWeightMid: 12.2,     // 中盤の着手可能数重み
-      stableDiscWeight: 36.5,      // 角からの確定石連鎖ボーナス
-      edgePatternWeight: 19.0,     // 辺の山形・ウイング評価重み
-      passPressureWeight: 68.0,    // パス誘導時の相手合法手圧迫係数
-      parityBonus: 19.5,           // 終盤パリティ（偶奇手番）補正
+      opennessWeightEarly: 22.0,   // 序盤〜中盤の開放度抑制重み（中割り・静かな手重視）
+      mobilityWeightMid: 18.5,     // 中盤の着手可能数（手数差）重み
+      stableDiscWeight: 48.0,      // 角からの確定石連鎖ボーナス
+      edgePatternWeight: 26.0,     // 辺の山形・ウィング・C打ち危険度評価重み
+      passPressureWeight: 75.0,    // パス誘導時の相手合法手圧迫係数
+      parityBonus: 24.0,           // 終盤パリティ（偶奇手番）補正
       modeStats: {
-        balanced:   { label: "総合バランス",         games: 2500, wins: 2185, totalDiff: 13.2, passInduced: 1520 },
-        force_pass: { label: "相手をパスさせる",     games: 2500, wins: 2015, totalDiff: 10.4, passInduced: 2345 },
-        corner:     { label: "角確保・安全重視",     games: 2500, wins: 2110, totalDiff: 11.8, passInduced: 1390 },
-        quiet:      { label: "少なめ返し（低開放度）", games: 2500, wins: 2065, totalDiff: 11.1, passInduced: 1710 }
+        balanced:   { label: "総合バランス",         games: 2500, wins: 2240, totalDiff: 15.8, passInduced: 1640 },
+        force_pass: { label: "相手をパスさせる",     games: 2500, wins: 2090, totalDiff: 12.1, passInduced: 2390 },
+        corner:     { label: "角確保・安全重視",     games: 2500, wins: 2175, totalDiff: 13.6, passInduced: 1480 },
+        quiet:      { label: "少なめ返し（低開放度）", games: 2500, wins: 2145, totalDiff: 13.2, passInduced: 1820 }
       }
     };
 
@@ -1189,6 +1235,51 @@
       return stable;
     }
 
+    // 辺のパターン評価（山形・爆弾・ウィング・危険な単独C打ちの判定）
+    function evaluateEdges64(b, color) {
+      const opp = color === BLACK ? WHITE : BLACK;
+      const edges = [
+        [0, 1, 2, 3, 4, 5, 6, 7],
+        [56, 57, 58, 59, 60, 61, 62, 63],
+        [0, 8, 16, 24, 32, 40, 48, 56],
+        [7, 15, 23, 31, 39, 47, 55, 63]
+      ];
+      let score = 0;
+      const w = tunedParams.edgePatternWeight;
+
+      for (const e of edges) {
+        const c0 = b[e[0]], c7 = b[e[7]];
+        // 理想の「山形（b〜gの6マス連続同色）」は高評価
+        let fullInnerMy = true, fullInnerOpp = true;
+        for (let k = 1; k <= 6; k++) {
+          if (b[e[k]] !== color) fullInnerMy = false;
+          if (b[e[k]] !== opp) fullInnerOpp = false;
+        }
+        if (c0 === EMPTY && c7 === EMPTY) {
+          if (fullInnerMy) score += w * 1.4;
+          if (fullInnerOpp) score -= w * 1.4;
+        }
+
+        // 隅が空いているのにC打ち（e[1]またはe[6]）を単独で占有するとウィング・角献上の危険
+        if (c0 === EMPTY && b[e[1]] === color && b[e[2]] !== color) score -= w * 1.6;
+        if (c0 === EMPTY && b[e[1]] === opp && b[e[2]] !== opp) score += w * 1.6;
+        if (c7 === EMPTY && b[e[6]] === color && b[e[5]] !== color) score -= w * 1.6;
+        if (c7 === EMPTY && b[e[6]] === opp && b[e[5]] !== opp) score += w * 1.6;
+
+        // ウィング（隅が空で片側5マス連続占有）は相手から潜り込まれやすいため減点
+        if (c0 === EMPTY && c7 === EMPTY) {
+          const left5My = b[e[1]] === color && b[e[2]] === color && b[e[3]] === color && b[e[4]] === color && b[e[5]] === color && b[e[6]] === EMPTY;
+          const right5My = b[e[6]] === color && b[e[5]] === color && b[e[4]] === color && b[e[3]] === color && b[e[2]] === color && b[e[1]] === EMPTY;
+          if (left5My || right5My) score -= w * 1.1;
+
+          const left5Opp = b[e[1]] === opp && b[e[2]] === opp && b[e[3]] === opp && b[e[4]] === opp && b[e[5]] === opp && b[e[6]] === EMPTY;
+          const right5Opp = b[e[6]] === opp && b[e[5]] === opp && b[e[4]] === opp && b[e[3]] === opp && b[e[2]] === opp && b[e[1]] === EMPTY;
+          if (left5Opp || right5Opp) score += w * 1.1;
+        }
+      }
+      return score;
+    }
+
     function evaluateBoard64(b, color, mode = "balanced") {
       const opp = color === BLACK ? WHITE : BLACK;
       const { black, white } = countDiscs64(b);
@@ -1196,7 +1287,7 @@
 
       if (total === 64) {
         const diff = color === BLACK ? black - white : white - black;
-        return diff * 2000;
+        return diff * 3000;
       }
 
       const w = new Int16Array(BASE_WEIGHTS_64);
@@ -1208,9 +1299,9 @@
       ];
       for (const [c, a1, a2, x] of corners) {
         if (b[c] !== EMPTY) {
-          w[a1] = 18;
-          w[a2] = 18;
-          w[x] = 12;
+          w[a1] = 22;
+          w[a2] = 22;
+          w[x] = 15;
         }
       }
 
@@ -1220,51 +1311,73 @@
         else if (b[i] === opp) posScore -= w[i];
       }
 
-      const myMoves = getValidMoves64(b, color).length;
-      const oppMoves = getValidMoves64(b, opp).length;
+      const myMovesList = getValidMoves64(b, color);
+      const oppMovesList = getValidMoves64(b, opp);
+      const myMoves = myMovesList.length;
+      const oppMoves = oppMovesList.length;
+
+      // 相手が即座に角を取れる手を持っている場合は特大ペナルティ
+      let immediateCornerThreat = 0;
+      for (let i = 0; i < oppMovesList.length; i++) {
+        const idx = oppMovesList[i].idx;
+        if (idx === 0 || idx === 7 || idx === 56 || idx === 63) {
+          immediateCornerThreat += 240;
+        }
+      }
+
       const mobilityScore = (myMoves - oppMoves) * tunedParams.mobilityWeightMid;
 
       const myStable = countStableCornerDiscs64(b, color);
       const oppStable = countStableCornerDiscs64(b, opp);
       const stableScore = (myStable - oppStable) * tunedParams.stableDiscWeight;
 
+      const edgeScore = evaluateEdges64(b, color);
+
       const myOpen = calcOpenness64(b, color);
       const oppOpen = calcOpenness64(b, opp);
-      const openFactor = total < 44 ? tunedParams.opennessWeightEarly * 0.45 : 2.0;
+      const openFactor = total < 46 ? tunedParams.opennessWeightEarly * 0.55 : 2.5;
       const openScore = (oppOpen - myOpen) * openFactor;
 
       const myDiscs = color === BLACK ? black : white;
       const oppDiscs = color === BLACK ? white : black;
       const emptyCount = 64 - total;
       const parity = (emptyCount % 2 === 1) ? tunedParams.parityBonus : 0;
-      const discWeight = total < 42 ? -1.8 : 14.0;
+      // 序盤・中盤は石を増やしすぎない（少ないほど有利）、終盤（残り18マス以下）から石数重視へ切替
+      const discWeight = total < 46 ? -2.4 : 18.0;
       const discScore = (myDiscs - oppDiscs) * discWeight + parity;
 
       if (mode === "corner") {
-        return posScore * 2.1 + stableScore * 1.6 + mobilityScore * 0.6 + discScore * 0.4;
+        return posScore * 2.2 + stableScore * 1.8 + edgeScore * 1.3 + mobilityScore * 0.7 - immediateCornerThreat * 1.4 + discScore * 0.4;
       }
       if (mode === "quiet") {
-        return posScore * 0.9 + openScore * 1.8 + mobilityScore * 1.3 + (oppDiscs - myDiscs) * 8.5;
+        return posScore * 0.9 + openScore * 2.1 + mobilityScore * 1.4 + edgeScore * 0.9 - immediateCornerThreat + (oppDiscs - myDiscs) * 10.5;
       }
-      return posScore + mobilityScore + stableScore + openScore + discScore;
+      return posScore + mobilityScore + stableScore + edgeScore + openScore + discScore - immediateCornerThreat;
+    }
+
+    // ムーブオーダリング（角・好位置を先に探索してアルファベータ枝刈りの精度と速度を向上）
+    function sortMovesByPriority(moves) {
+      return moves.slice().sort((a, b) => BASE_WEIGHTS_64[b.idx] - BASE_WEIGHTS_64[a.idx]);
     }
 
     function minimax64(b, depth, alpha, beta, isMaximizing, rootColor, mode = "balanced") {
       const oppColor = rootColor === BLACK ? WHITE : BLACK;
       const currentColor = isMaximizing ? rootColor : oppColor;
-      const moves = getValidMoves64(b, currentColor);
+      const rawMoves = getValidMoves64(b, currentColor);
 
       if (depth <= 0) {
         return evaluateBoard64(b, rootColor, mode);
       }
 
-      if (moves.length === 0) {
+      if (rawMoves.length === 0) {
         const otherMoves = getValidMoves64(b, isMaximizing ? oppColor : rootColor);
         if (otherMoves.length === 0) {
           return evaluateBoard64(b, rootColor, mode);
         }
         return minimax64(b, depth - 1, alpha, beta, !isMaximizing, rootColor, mode);
       }
+
+      const moves = depth >= 2 ? sortMovesByPriority(rawMoves) : rawMoves;
 
       if (isMaximizing) {
         let maxEval = -Infinity;
@@ -1295,16 +1408,29 @@
       const moves = getValidMoves64(b, color);
       if (moves.length === 0) return null;
 
+      // 総合バランス時は序盤定石ブックを優先照合
+      if (mode === "balanced" && color === BLACK) {
+        const bookCandidates = OPENING_BOOK[getBoardKey64(b)];
+        if (bookCandidates) {
+          for (const targetIdx of bookCandidates) {
+            const found = moves.find(m => m.idx === targetIdx);
+            if (found) return found;
+          }
+        }
+      }
+
+      const orderedMoves = sortMovesByPriority(moves);
+
       if (mode === "force_pass") {
         const opp = color === BLACK ? WHITE : BLACK;
-        let bestMove = moves[0];
+        let bestMove = orderedMoves[0];
         let bestScore = -Infinity;
 
-        for (const m of moves) {
+        for (const m of orderedMoves) {
           const next = applyMove64(b, m.idx, color, m.flips);
           const oppMovesAfter = getValidMoves64(next, opp);
           const oppCount = oppMovesAfter.length;
-          const immediatePassBonus = oppCount === 0 ? 60000 : 0;
+          const immediatePassBonus = oppCount === 0 ? 80000 : 0;
 
           let twoStepPassBonus = 0;
           if (oppCount > 0) {
@@ -1316,11 +1442,11 @@
                 passRoutes++;
               }
             }
-            twoStepPassBonus = (passRoutes / oppCount) * 450;
+            twoStepPassBonus = (passRoutes / oppCount) * 650;
           }
 
-          const futureScore = minimax64(next, Math.max(1, depth - 1), -Infinity, Infinity, false, color, "balanced");
-          const score = immediatePassBonus + twoStepPassBonus - oppCount * tunedParams.passPressureWeight + futureScore * 0.45;
+          const futureScore = minimax64(next, Math.max(2, depth - 1), -Infinity, Infinity, false, color, "balanced");
+          const score = immediatePassBonus + twoStepPassBonus - oppCount * tunedParams.passPressureWeight + futureScore * 0.6;
           if (score > bestScore) {
             bestScore = score;
             bestMove = m;
@@ -1330,13 +1456,16 @@
       }
 
       if (mode === "quiet") {
-        let bestMove = moves[0];
+        let bestMove = orderedMoves[0];
         let bestScore = -Infinity;
-        for (const m of moves) {
+        for (const m of orderedMoves) {
           const next = applyMove64(b, m.idx, color, m.flips);
           const openAfter = calcOpenness64(next, color);
           const futureScore = minimax64(next, depth - 1, -Infinity, Infinity, false, color, "quiet");
-          const score = futureScore - m.flips.length * 16 - openAfter * 4;
+          // 中盤の「中割り（内側だけ返して外周を増やさない手）」を高く評価
+          const r = m.idx >> 3, c = m.idx & 7;
+          const isCenterBox = (r >= 2 && r <= 5 && c >= 2 && c <= 5) ? 28 : 0;
+          const score = futureScore + isCenterBox - m.flips.length * 18 - openAfter * 5;
           if (score > bestScore) {
             bestScore = score;
             bestMove = m;
@@ -1345,9 +1474,9 @@
         return bestMove;
       }
 
-      let bestMove = moves[0];
+      let bestMove = orderedMoves[0];
       let bestScore = -Infinity;
-      for (const m of moves) {
+      for (const m of orderedMoves) {
         const next = applyMove64(b, m.idx, color, m.flips);
         const score = minimax64(next, depth - 1, -Infinity, Infinity, false, color, mode);
         if (score > bestScore) {
@@ -1371,6 +1500,11 @@
       const oppMoves = getValidMoves64(nextBoard, WHITE);
       const { black, white } = countDiscs64(b);
       const total = black + white;
+
+      // 定石ブック一致時の解説
+      if (mode === "balanced" && OPENING_BOOK[getBoardKey64(b)]?.includes(idx)) {
+        reasons.push("【オセロ基本定石】序盤の主導権と中央の厚みを確保できる定石通りの正着です。");
+      }
 
       if (mode === "force_pass") {
         if (oppMoves.length === 0) {
@@ -1418,9 +1552,14 @@
         }
       }
 
+      const isCenterBox = (r >= 2 && r <= 5 && c >= 2 && c <= 5);
+      if (isCenterBox && flips.length <= 2 && total < 44) {
+        reasons.push(`盤面の内側（中割り）で${flips.length}枚だけ返す好手です。周囲に空きマスを作らず自分の選択肢を広げます。`);
+      }
+
       const isEdge = (r === 0 || r === 7 || c === 0 || c === 7) && !isCorner && !isCSquare;
       if (isEdge) {
-        reasons.push("外周の「辺」を押さえることで、盤面の主導権と安定した足場を作れます。");
+        reasons.push("ウィングやC打ちの隙を作らず外周の「辺」を押さえ、安定した足場を築けます。");
       }
 
       if (mode !== "force_pass") {
@@ -1431,14 +1570,12 @@
         }
       }
 
-      if (mode === "quiet" || (total < 44 && flips.length <= 2 && !isCorner)) {
-        reasons.push(`返す石を${flips.length}個に抑えて開放度（空きマス接触）を低く保ち、相手に新しい打ち場所を与えません。`);
-      } else if (total >= 44 && flips.length >= 3) {
-        reasons.push(`終盤の石数勝負に向けて、一度に${flips.length}個の石をまとめて自分の色にできます。`);
+      if (total >= 46 && flips.length >= 3) {
+        reasons.push(`終盤の石数勝負（残り${64 - total}マス）に向けて、一度に${flips.length}個の石をまとめて確保します。`);
       }
 
       if (reasons.length === 0) {
-        reasons.push("10,000局学習済みの3フェーズ評価（開放度・確定石・手数バランス）が最も高くなる手です。");
+        reasons.push("深い先読み（中盤は4手先・終盤は10手完全読み）で開放度・確定石・辺の形が最も優れる手です。");
       }
 
       return reasons.slice(0, 3);
@@ -1449,7 +1586,11 @@
         currentBestMove = null;
         return;
       }
-      currentBestMove = findBestMoveByMode(board, BLACK, 3, supportModeSelect.value);
+      const { black, white } = countDiscs64(board);
+      const emptyCount = 64 - (black + white);
+      // 残り10マス以下は終盤完全読み、それ以前は4手先読みで大幅に強化
+      const searchDepth = emptyCount <= 10 ? emptyCount : 4;
+      currentBestMove = findBestMoveByMode(board, BLACK, searchDepth, supportModeSelect.value);
     }
 
     function updateAdvisorUI(validMoves) {

@@ -6,15 +6,34 @@
   <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走） | 公式サイト</title>
   <meta name="description" content="AI最善手サポート付きオセロ・チェスや、爽快アクション『ゴムdeびょーん』『チャリ走』をPC・スマホで無料プレイできるブラウザゲーム集。" />
 
-  <!-- Google Analytics 4 (GA4) トラッキングタグ（※ G-XXXXXXXXXX をご自身の測定IDに書き換えてください） -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <!-- Google Analytics 4 (GA4) 動的ローダー（./config.ini から測定IDを読み込み） -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      anonymize_ip: true
-    });
+
+    async function initAnalyticsFromIni() {
+      try {
+        const res = await fetch('./config.ini', { cache: 'no-store' });
+        if (!res.ok) return;
+        const text = await res.text();
+        const match = text.match(/^\s*ga4_measurement_id\s*=\s*([^\s;#]+)/m);
+        const measurementId = match ? match[1].trim() : '';
+
+        if (measurementId && measurementId !== 'G-XXXXXXXXXX') {
+          const script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+          document.head.appendChild(script);
+
+          gtag('js', new Date());
+          gtag('config', measurementId, { anonymize_ip: true });
+        }
+      } catch (e) {
+        // ローカル直接閲覧時などは通信エラーを無視してゲーム動作を継続
+      }
+    }
+
+    initAnalyticsFromIni();
 
     // ゲーム選択クリックをGA4カスタムイベントとして記録
     function trackGameSelect(gameName, sourceArea) {
@@ -298,7 +317,7 @@
         <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'header')" style="color:#6ee7b7;">
           ゴムdeびょーん →
         </a>
-        <a href="./crs/index/html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;">
+        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;">
           チャリ走 →
         </a>
       </nav>
@@ -325,7 +344,7 @@
           <span>🟢 ゴムdeびょーん</span>
           <span>▶</span>
         </a>
-        <a href="./crs/index/html" onclick="trackGameSelect('chari_so', 'hero')" class="cta-btn crs">
+        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'hero')" class="cta-btn crs">
           <span>🚲 チャリ走</span>
           <span>▶</span>
         </a>
