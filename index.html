@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI戦略サポート付きオセロ（リバーシ） | 公式サイト</title>
+  <meta name="description" content="10,000局の自己対戦学習済みAIが最善手と戦術理由をリアルタイム解説！パス誘導・角確保・低開放度など4つのサポート方針で遊べるブラウザオセロ。" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%);
+      color: #f8fafc;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      padding: 24px 16px 48px;
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0 28px;
+      border-bottom: 1px solid #334155;
+      margin-bottom: 36px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-weight: 800;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .logo-badge {
+      font-size: 0.72rem;
+      background: #0ea5e9;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    /* ヒーローセクション */
+    .hero {
+      text-align: center;
+      padding: 20px 12px 44px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.65rem, 4.5vw, 2.55rem);
+      font-weight: 900;
+      margin: 0 0 16px;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+    }
+
+    .hero p {
+      color: #cbd5e1;
+      font-size: clamp(0.95rem, 2.2vw, 1.08rem);
+      max-width: 660px;
+      margin: 0 auto 30px;
+    }
+
+    /* プレイ開始ボタン（/reversi/index.html へのリンク） */
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.08rem;
+      padding: 15px 34px;
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(239, 68, 68, 0.42);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(239, 68, 68, 0.55);
+      filter: brightness(1.06);
+    }
+
+    .sub-note {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    /* 特徴カード */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-icon {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+
+    .card h2 {
+      font-size: 1.02rem;
+      margin: 0 0 8px;
+      color: #f8fafc;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #94a3b8;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid #334155;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <span>⚫⚪ AI戦略サポートオセロ</span>
+        <span class="logo-badge">無料・ブラウザ対応</span>
+      </div>
+      <!-- ヘッダーにもリンクを設置 -->
+      <a href="./reversi/index.html" style="color:#38bdf8; font-weight:700; text-decoration:none; font-size:0.9rem;">
+        今すぐ対局する →
+      </a>
+    </header>
+
+    <section class="hero">
+      <span class="hero-tag">10,000局の自己対戦学習済みAI搭載</span>
+      <h1>「なぜそこが最善手なのか」がわかる<br />次世代オセロ（リバーシ）</h1>
+      <p>
+        赤枠のリアルタイムガイドと戦術理由解説で、打ちながら自然にオセロの定石・パス誘導・確定石の考え方が身につきます。PCでもスマホでもインストール不要ですぐに遊べます。
+      </p>
+
+      <!-- /reversi/index.html へのメインリンク -->
+      <a href="./reversi/index.html" class="cta-btn">
+        <span>ゲームをプレイする</span>
+        <span>▶</span>
+      </a>
+      <span class="sub-note">登録不要・無料・PC / スマートフォン完全対応</span>
+    </section>
+
+    <section class="features">
+      <div class="card">
+        <div class="card-icon">🎯</div>
+        <h2>4つの戦略サポートモード</h2>
+        <p>「総合バランス」「相手をパスさせる（パス誘導）」「角確保・安全重視」「少なめ返し（低開放度）」から目的に合わせてAIのサポート方針を切り替えられます。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">🧠</div>
+        <h2>戦術理由のリアルタイム解説</h2>
+        <p>赤枠で示された候補手について、開放度・次のCPU選択肢数・確定石連鎖などの観点から「なぜその手が有効なのか」を日本語でわかりやすく解説します。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h2>1万回自己対戦学習ラボ内蔵</h2>
+        <p>10,000局の自己対戦からチューニングされた評価パラメータを搭載。ゲーム画面内からさらに追加の10,000局シミュレーションを実行して検証することも可能です。</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>© 2026 AI Strategy Reversi — Powered by GitHub Pages</p>
+    </footer>
+  </div>
+</body>
+</html>
