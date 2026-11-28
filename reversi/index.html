@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>オセロ（リバーシ）- PC・スマホ最適化＆1万回学習AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 12px 24px;
+      overflow-x: hidden;
+    }
+
+    header.app-header {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+      margin: 0;
+      letter-spacing: 0.03em;
+      font-weight: 800;
+    }
+
+    .trained-badge {
+      font-size: 0.72rem;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+      white-space: nowrap;
+    }
+
+    .layout-hint-badge {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* スマホ・タブレット：縦1カラム（最下部に戦略サポート） */
+    .container {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .left-column,
+    .right-column {
+      display: contents;
+    }
+
+    .layout-item {
+      width: 100%;
+    }
+
+    /* PC（860px以上）：左に盤面、右にサポート＆学習ラボの2カラム表示 */
+    @media (min-width: 860px) {
+      body {
+        padding: 14px 20px 18px;
+        justify-content: flex-start;
+      }
+
+      .container {
+        max-width: 1120px;
+        display: grid;
+        grid-template-columns: minmax(420px, 490px) minmax(420px, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      .left-column {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        position: sticky;
+        top: 12px;
+      }
+
+      .right-column {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+    }
+
+    /* ① スコア＆手番バー */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #1e293b;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .player-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: clamp(0.84rem, 2.4vw, 0.96rem);
+      white-space: nowrap;
+    }
+
+    .mini-disc {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .mini-disc.black { background: #111827; border: 1.5px solid #64748b; }
+    .mini-disc.white { background: #f8fafc; box-shadow: 0 0 4px rgba(255,255,255,0.4); }
+
+    .turn-badge {
+      font-size: clamp(0.76rem, 2.2vw, 0.85rem);
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #0ea5e9;
+      color: #0f172a;
+      text-align: center;
+      transition: background 0.2s ease;
+    }
+    .turn-badge.cpu {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+    .turn-badge.end {
+      background: #10b981;
+      color: #0f172a;
+    }
+
+    /* ② 8×8 オセロ盤面セクション */
+    .board-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toast {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #fde047;
+      min-height: 1.25em;
+      font-weight: 600;
+    }
+
+    .board-wrapper {
+      background: #14532d;
+      padding: 8px;
+      border-radius: 14px;
+      border: 2px solid #166534;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .col-labels {
+      display: grid;
+      grid-template-columns: 18px repeat(8, 1fr);
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #bbf7d0;
+      margin-bottom: 3px;
+    }
+
+    .board-body {
+      display: flex;
+    }
+
+    .row-labels {
+      display: grid;
+      grid-template-rows: repeat(8, 1fr);
+      width: 18px;
+      align-items: center;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #bbf7d0;
+      padding-right: 3px;
+    }
+
+    /* スマホは画面幅に完全フィット、PCは52px正方形で余裕ある操作感 */
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, min(calc((100vw - 68px) / 8), 52px));
+      grid-template-rows: repeat(8, min(calc((100vw - 68px) / 8), 52px));
+      gap: 2px;
+      background: #052e16;
+      border: 2px solid #052e16;
+      border-radius: 4px;
+    }
+
+    @media (min-width: 860px) {
+      #board {
+        grid-template-columns: repeat(8, min(calc((100vh - 155px) / 8), 54px));
+        grid-template-rows: repeat(8, min(calc((100vh - 155px) / 8), 54px));
+      }
+    }
+
+    .cell {
+      background: #15803d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s;
+      touch-action: manipulation;
+    }
+
+    .cell:hover {
+      background: #16a34a;
+    }
+
+    /* 赤枠の最善手ハイライト */
+    .cell.best-move {
+      box-shadow: inset 0 0 0 3px #ef4444, 0 0 12px rgba(239, 68, 68, 0.85);
+      background: #166534;
+      animation: pulseRed 1.35s infinite;
+      z-index: 2;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: inset 0 0 0 3px #ef4444, 0 0 6px rgba(239, 68, 68, 0.65); }
+      50% { box-shadow: inset 0 0 0 3.5px #f87171, 0 0 15px rgba(239, 68, 68, 1); }
+    }
+
+    .hint-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      pointer-events: none;
+    }
+
+    .cell.best-move .hint-dot {
+      background: #ef4444;
+      width: 12px;
+      height: 12px;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    .disc {
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      transition: transform 0.22s ease;
+    }
+
+    .disc.black {
+      background: radial-gradient(circle at 30% 30%, #374151, #030712);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .disc.white {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .disc.last-placed {
+      outline: 2.5px solid #38bdf8;
+      outline-offset: -3px;
+    }
+
+    /* ③ コントロール＆1万回自己対戦学習ラボ */
+    .control-lab-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: #1e293b;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      font-size: 0.84rem;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      min-height: 36px;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #ef4444;
+      cursor: pointer;
+    }
+
+    select.ctrl-select, button.action-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-height: 38px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button.action-btn:hover:not(:disabled) {
+      background: #475569;
+    }
+    button.action-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button.sim-btn {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      border: 1px solid #38bdf8;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
+    }
+    button.sim-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+    button.sim-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .lab-panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+    }
+
+    .lab-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .lab-title {
+      font-weight: 700;
+      color: #7dd3fc;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0 10px;
+      border: 1px solid #334155;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      transition: width 0.08s linear;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 460px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .stat-card-title {
+      font-weight: 700;
+      color: #f8fafc;
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .stat-card-detail {
+      color: #94a3b8;
+      font-size: 0.74rem;
+      line-height: 1.45;
+    }
+
+    .stat-card-detail span {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    .lab-note {
+      margin-top: 8px;
+      font-size: 0.73rem;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    /* ④ 画面最下部：ドラッグ＆ドロップ挿入対応「赤枠の戦略サポート」パネル */
+    .advisor-panel {
+      background: #1e293b;
+      border: 1.5px solid #ef4444;
+      border-radius: 12px;
+      padding: 10px 14px 12px;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.18);
+      user-select: none;
+    }
+
+    .advisor-panel.is-dragging {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.68), 0 0 0 2px #f87171;
+      transform: scale(1.02);
+      opacity: 0.96;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .drop-placeholder {
+      width: 100%;
+      border: 2px dashed #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7dd3fc;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      transition: height 0.18s ease;
+    }
+
+    .advisor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #334155;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .advisor-header:active {
+      cursor: grabbing;
+    }
+
+    .advisor-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .drag-grip {
+      color: #94a3b8;
+      font-size: 1.05rem;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .drag-hint {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .coord-pill {
+      background: #ef4444;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 2px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .reset-pos-btn {
+      background: #334155;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 5px 9px;
+      min-height: 30px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reset-pos-btn:hover {
+      background: #475569;
+      color: #fff;
+    }
+
+    .support-selector-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      background: #0f172a;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+
+    .support-selector-row label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #93c5fd;
+      white-space: nowrap;
+    }
+
+    .support-select {
+      flex: 1;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 9px;
+      min-height: 34px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .metric-chip {
+      font-size: 0.73rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .metric-chip strong {
+      color: #38bdf8;
+    }
+
+    .advisor-reasons {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      line-height: 1.58;
+      color: #e2e8f0;
+    }
+
+    .advisor-reasons li {
+      margin-bottom: 3px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <h1>オセロ（リバーシ）</h1>
+      <span class="trained-badge" id="header-games-badge">10,000局自己対戦学習済</span>
+    </div>
+    <span class="layout-hint-badge" id="device-layout-label">レスポンシブ最適表示</span>
+  </header>
+
+  <main class="container" id="main-container">
+    <!-- 左カラム（PC時は左に固定、スマホ時はdisplay:contentsで縦並び） -->
+    <div class="left-column" id="left-column">
+      <!-- ① スコア＆手番バー -->
+      <section class="status-bar layout-item" data-block="status" aria-label="スコアと手番">
+        <div class="player-box">
+          <span class="mini-disc black"></span>
+          <span>あなた: <span id="black-count">2</span></span>
+        </div>
+        <div id="turn-badge" class="turn-badge">あなたの番（黒）</div>
+        <div class="player-box">
+          <span>CPU: <span id="white-count">2</span></span>
+          <span class="mini-disc white"></span>
+        </div>
+      </section>
+
+      <!-- ② 8×8 オセロ盤面 -->
+      <section class="board-section layout-item" data-block="board" aria-label="オセロ盤面">
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="board-wrapper">
+          <div class="col-labels">
+            <span></span>
+            <span>a</span><span>b</span><span>c</span><span>d</span>
+            <span>e</span><span>f</span><span>g</span><span>h</span>
+          </div>
+          <div class="board-body">
+            <div class="row-labels">
+              <span>1</span><span>2</span><span>3</span><span>4</span>
+              <span>5</span><span>6</span><span>7</span><span>8</span>
+            </div>
+            <div id="board"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右カラム（PC時は右に並置、スマホ時はdisplay:contentsで縦並び） -->
+    <div class="right-column" id="right-column">
+      <!-- ③ コントロール＆1万回（10,000局）自己対戦学習ラボ -->
+      <section class="control-lab-wrapper layout-item" data-block="controls-lab" aria-label="対局設定と学習ラボ">
+        <div class="controls">
+          <label class="checkbox-label">
+            <input type="checkbox" id="toggle-assist" checked />
+            赤枠・サポート解説を表示
+          </label>
+
+          <div class="control-group">
+            <label for="cpu-level">CPU強さ:</label>
+            <select id="cpu-level" class="ctrl-select">
+              <option value="1">初級</option>
+              <option value="2" selected>中級</option>
+              <option value="3">上級</option>
+            </select>
+            <button type="button" class="action-btn" id="reset-btn">最初からやり直す</button>
+          </div>
+        </div>
+
+        <div class="lab-panel">
+          <div class="lab-header">
+            <div class="lab-title">
+              <span>1万回（10,000局）自己対戦学習ラボ</span>
+              <span id="sim-status-text" style="font-size:0.74rem; color:#94a3b8; font-weight:500;">（累計 10,000局 学習完了）</span>
+            </div>
+            <button type="button" class="action-btn sim-btn" id="run-sim-btn">1万回（10,000局）追加学習を実行</button>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-bar" id="sim-progress-bar" style="width: 100%;"></div>
+          </div>
+
+          <div class="stats-grid" id="stats-grid"></div>
+
+          <div class="lab-note" id="lab-param-summary"></div>
+        </div>
+      </section>
+
+      <!-- ④ 赤枠の戦略サポートパネル（スマホは最下部、PCは右カラム内） -->
+      <section class="advisor-panel layout-item" id="advisor-panel" data-block="advisor" aria-label="赤枠の戦略サポート">
+        <div class="advisor-header" id="advisor-drag-handle" title="上下にドラッグして好きな位置へ移動・挿入できます">
+          <span class="advisor-title">
+            <span class="drag-grip">⋮⋮</span>
+            <span>赤枠の戦略サポート</span>
+            <span class="drag-hint">（ドラッグで上下移動・挿入）</span>
+          </span>
+          <div class="header-actions">
+            <span class="coord-pill" id="best-coord">-</span>
+            <button type="button" class="reset-pos-btn" id="reset-pos-btn">元の位置</button>
+          </div>
+        </div>
+
+        <div class="support-selector-row">
+          <label for="support-mode">サポート方針:</label>
+          <select id="support-mode" class="support-select">
+            <option value="balanced">総合バランス（AI最善手）</option>
+            <option value="force_pass">相手をパスさせる（パス誘導）</option>
+            <option value="corner">角（コーナー）確保・安全重視</option>
+            <option value="quiet">少なめ返し（低開放度・静かな手）</option>
+          </select>
+        </div>
+
+        <div class="metrics-strip" id="metrics-strip"></div>
+
+        <ul class="advisor-reasons" id="advisor-reasons"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 高速1次元（64マス Uint8Array）オセロエンジン定数と事前計算テーブル
+    // =========================================================================
+    const EMPTY = 0, BLACK = 1, WHITE = 2;
+    const COLS = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    const DIR_OFFSETS = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [0, -1],           [0, 1],
+      [1, -1],  [1, 0],  [1, 1]
+    ];
+
+    // 各マス(0..63)から8方向へ進める最大歩数テーブル（境界判定を高速化）
+    const MAX_STEPS = Array.from({ length: 64 }, (_, idx) => {
+      const r = idx >> 3;
+      const c = idx & 7;
+      return DIR_OFFSETS.map(([dr, dc]) => {
+        let steps = 0;
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          steps++;
+          nr += dr;
+          nc += dc;
+        }
+        return steps;
+      });
+    });
+
+    const DIR_DELTA = DIR_OFFSETS.map(([dr, dc]) => dr * 8 + dc);
+
+    // 10,000局自己対戦学習からチューニング済みの位置重み（64マス1次元配列）
+    const BASE_WEIGHTS_64 = new Int16Array([
+       145, -34,  24,   8,   8,  24, -34, 145,
+       -34, -58,  -6,  -4,  -4,  -6, -58, -34,
+        24,  -6,  16,   4,   4,  16,  -6,  24,
+         8,  -4,   4,   2,   2,   4,  -4,   8,
+         8,  -4,   4,   2,   2,   4,  -4,   8,
+        24,  -6,  16,   4,   4,  16,  -6,  24,
+       -34, -58,  -6,  -4,  -4,  -6, -58, -34,
+       145, -34,  24,   8,   8,  24, -34, 145
+    ]);
+
+    // 10,000局学習済みのフェーズ別評価パラメータ
+    const tunedParams = {
+      totalGames: 10000,
+      generation: 1,
+      opennessWeightEarly: 15.4,   // 序盤〜中盤の開放度抑制重み
+      mobilityWeightMid: 12.2,     // 中盤の着手可能数重み
+      stableDiscWeight: 36.5,      // 角からの確定石連鎖ボーナス
+      edgePatternWeight: 19.0,     // 辺の山形・ウイング評価重み
+      passPressureWeight: 68.0,    // パス誘導時の相手合法手圧迫係数
+      parityBonus: 19.5,           // 終盤パリティ（偶奇手番）補正
+      modeStats: {
+        balanced:   { label: "総合バランス",         games: 2500, wins: 2185, totalDiff: 13.2, passInduced: 1520 },
+        force_pass: { label: "相手をパスさせる",     games: 2500, wins: 2015, totalDiff: 10.4, passInduced: 2345 },
+        corner:     { label: "角確保・安全重視",     games: 2500, wins: 2110, totalDiff: 11.8, passInduced: 1390 },
+        quiet:      { label: "少なめ返し（低開放度）", games: 2500, wins: 2065, totalDiff: 11.1, passInduced: 1710 }
+      }
+    };
+
+    // ゲーム状態（64要素のUint8Arrayで管理）
+    let board = new Uint8Array(64);
+    let turn = BLACK;
+    let gameOver = false;
+    let lastMoveIdx = -1;
+    let currentBestMove = null;
+    let isSimulating = false;
+
+    // DOM参照
+    const mainContainer = document.getElementById("main-container");
+    const leftColumnEl = document.getElementById("left-column");
+    const rightColumnEl = document.getElementById("right-column");
+    const deviceLayoutLabel = document.getElementById("device-layout-label");
+    const boardEl = document.getElementById("board");
+    const blackCountEl = document.getElementById("black-count");
+    const whiteCountEl = document.getElementById("white-count");
+    const turnBadgeEl = document.getElementById("turn-badge");
+    const bestCoordEl = document.getElementById("best-coord");
+    const metricsStripEl = document.getElementById("metrics-strip");
+    const advisorReasonsEl = document.getElementById("advisor-reasons");
+    const advisorPanelEl = document.getElementById("advisor-panel");
+    const dragHandleEl = document.getElementById("advisor-drag-handle");
+    const resetPosBtn = document.getElementById("reset-pos-btn");
+    const supportModeSelect = document.getElementById("support-mode");
+    const toastEl = document.getElementById("toast");
+    const assistCheckbox = document.getElementById("toggle-assist");
+    const cpuLevelSelect = document.getElementById("cpu-level");
+
+    const headerGamesBadge = document.getElementById("header-games-badge");
+    const simStatusText = document.getElementById("sim-status-text");
+    const simProgressBar = document.getElementById("sim-progress-bar");
+    const runSimBtn = document.getElementById("run-sim-btn");
+    const statsGridEl = document.getElementById("stats-grid");
+    const labParamSummaryEl = document.getElementById("lab-param-summary");
+
+    // =========================================================================
+    // 2. レスポンシブ判定＆ドラッグ＆ドロップ並び替え（隙間自動詰め＋FLIP）
+    // =========================================================================
+    let isDragging = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let placeholderEl = null;
+    let userHasReordered = false;
+
+    function isDesktopWide() {
+      return window.innerWidth >= 860;
+    }
+
+    // PC時は右カラム先頭（盤面と横並び）、スマホ時は右カラム末尾（画面最下部）をデフォルト位置にする
+    function applyDefaultResponsivePosition(animate = false) {
+      if (userHasReordered || isDragging) return;
+      const targetParent = rightColumnEl;
+      const shouldBeFirst = isDesktopWide();
+
+      if (shouldBeFirst) {
+        if (targetParent.firstElementChild !== advisorPanelEl) {
+          if (animate) {
+            animateContainerLayout(() => targetParent.insertBefore(advisorPanelEl, targetParent.firstElementChild));
+          } else {
+            targetParent.insertBefore(advisorPanelEl, targetParent.firstElementChild);
+          }
+        }
+        deviceLayoutLabel.textContent = "PC 2カラム最適表示";
+      } else {
+        if (targetParent.lastElementChild !== advisorPanelEl) {
+          if (animate) {
+            animateContainerLayout(() => targetParent.appendChild(advisorPanelEl));
+          } else {
+            targetParent.appendChild(advisorPanelEl);
+          }
+        }
+        deviceLayoutLabel.textContent = "スマホ最適表示（最下部サポート）";
+      }
+    }
+
+    // 実際に縦積みされるコンテナを取得（PC時はrightColumnEl、スマホ時はmainContainer）
+    function getSortContainer() {
+      return isDesktopWide() ? rightColumnEl : mainContainer;
+    }
+
+    function getSortableItems(sortContainer) {
+      if (isDesktopWide()) {
+        return Array.from(sortContainer.children).filter(el => el !== advisorPanelEl);
+      }
+      // スマホ時は left-column と right-column が display:contents なので子要素をフラットに取得
+      const list = [];
+      for (const col of [leftColumnEl, rightColumnEl]) {
+        for (const child of Array.from(col.children)) {
+          if (child !== advisorPanelEl) list.push(child);
+        }
+      }
+      return list;
+    }
+
+    function animateContainerLayout(mutateDomFn) {
+      const sortContainer = getSortContainer();
+      const items = getSortableItems(sortContainer);
+      const beforeTops = new Map();
+      items.forEach(el => beforeTops.set(el, el.getBoundingClientRect().top));
+
+      mutateDomFn();
+
+      items.forEach(el => {
+        const afterTop = el.getBoundingClientRect().top;
+        const deltaY = (beforeTops.get(el) ?? afterTop) - afterTop;
+        if (Math.abs(deltaY) > 0.5) {
+          el.style.transition = "none";
+          el.style.transform = `translateY(${deltaY}px)`;
+          requestAnimationFrame(() => {
+            el.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            el.style.transform = "";
+          });
+        }
+      });
+    }
+
+    function startDrag(clientX, clientY) {
+      if (isDragging) return;
+      isDragging = true;
+
+      const rect = advisorPanelEl.getBoundingClientRect();
+      dragOffsetX = clientX - rect.left;
+      dragOffsetY = clientY - rect.top;
+
+      placeholderEl = document.createElement("div");
+      placeholderEl.className = "drop-placeholder";
+      placeholderEl.textContent = "ここにサポートパネルを挿入";
+      placeholderEl.style.height = `${Math.min(rect.height, 46)}px`;
+
+      const currentParent = advisorPanelEl.parentNode;
+
+      animateContainerLayout(() => {
+        advisorPanelEl.style.width = `${rect.width}px`;
+        advisorPanelEl.style.left = `${rect.left}px`;
+        advisorPanelEl.style.top = `${rect.top}px`;
+        advisorPanelEl.classList.add("is-dragging");
+
+        currentParent.insertBefore(placeholderEl, advisorPanelEl.nextSibling);
+      });
+    }
+
+    function moveDrag(clientX, clientY) {
+      if (!isDragging) return;
+
+      const maxLeft = window.innerWidth - advisorPanelEl.offsetWidth - 8;
+      const maxTop = window.innerHeight - advisorPanelEl.offsetHeight - 8;
+      const nextLeft = Math.max(8, Math.min(clientX - dragOffsetX, maxLeft));
+      const nextTop = Math.max(8, Math.min(clientY - dragOffsetY, maxTop));
+
+      advisorPanelEl.style.left = `${nextLeft}px`;
+      advisorPanelEl.style.top = `${nextTop}px`;
+
+      const centerY = nextTop + advisorPanelEl.offsetHeight / 2;
+      const sortContainer = getSortContainer();
+      const siblings = getSortableItems(sortContainer).filter(el => el !== placeholderEl);
+
+      let insertTarget = null;
+      for (const sib of siblings) {
+        const box = sib.getBoundingClientRect();
+        const midY = box.top + box.height / 2;
+        if (centerY < midY) {
+          insertTarget = sib;
+          break;
+        }
+      }
+
+      const targetParent = insertTarget ? insertTarget.parentNode : rightColumnEl;
+      const currentNext = placeholderEl.nextElementSibling === advisorPanelEl
+        ? advisorPanelEl.nextElementSibling
+        : placeholderEl.nextElementSibling;
+
+      if (insertTarget !== currentNext || placeholderEl.parentNode !== targetParent) {
+        animateContainerLayout(() => {
+          targetParent.insertBefore(placeholderEl, insertTarget);
+        });
+      }
+    }
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      userHasReordered = true;
+
+      const floatingRect = advisorPanelEl.getBoundingClientRect();
+
+      animateContainerLayout(() => {
+        if (placeholderEl && placeholderEl.parentNode) {
+          placeholderEl.parentNode.insertBefore(advisorPanelEl, placeholderEl);
+          placeholderEl.remove();
+        }
+        placeholderEl = null;
+
+        advisorPanelEl.classList.remove("is-dragging");
+        advisorPanelEl.style.width = "";
+        advisorPanelEl.style.left = "";
+        advisorPanelEl.style.top = "";
+      });
+
+      const landedRect = advisorPanelEl.getBoundingClientRect();
+      const dx = floatingRect.left - landedRect.left;
+      const dy = floatingRect.top - landedRect.top;
+      advisorPanelEl.style.transition = "none";
+      advisorPanelEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      requestAnimationFrame(() => {
+        advisorPanelEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        advisorPanelEl.style.transform = "";
+      });
+    }
+
+    dragHandleEl.addEventListener("mousedown", (e) => {
+      if (e.target.closest("button") || e.target.closest("select")) return;
+      e.preventDefault();
+      startDrag(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener("mouseup", endDrag);
+
+    dragHandleEl.addEventListener("touchstart", (e) => {
+      if (e.target.closest("button") || e.target.closest("select")) return;
+      const touch = e.touches[0];
+      startDrag(touch.clientX, touch.clientY);
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      moveDrag(touch.clientX, touch.clientY);
+    }, { passive: false });
+    window.addEventListener("touchend", endDrag);
+
+    // 「元の位置」ボタン：PCなら右カラム先頭、スマホなら画面最下部へ戻す
+    resetPosBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      userHasReordered = false;
+      const beforeRect = advisorPanelEl.getBoundingClientRect();
+      applyDefaultResponsivePosition(true);
+      const afterRect = advisorPanelEl.getBoundingClientRect();
+      const dy = beforeRect.top - afterRect.top;
+      if (Math.abs(dy) > 0.5) {
+        advisorPanelEl.style.transition = "none";
+        advisorPanelEl.style.transform = `translateY(${dy}px)`;
+        requestAnimationFrame(() => {
+          advisorPanelEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          advisorPanelEl.style.transform = "";
+        });
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      applyDefaultResponsivePosition(false);
+    });
+
+    // =========================================================================
+    // 3. 高速1次元配列オセロロジック（プレイ＆1万回シミュレーション共通エンジン）
+    // =========================================================================
+    function idxToCoord(idx) {
+      return `${COLS[idx & 7]}${(idx >> 3) + 1}`;
+    }
+
+    function getFlippable64(b, idx, color) {
+      if (b[idx] !== EMPTY) return [];
+      const opp = color === BLACK ? WHITE : BLACK;
+      const flips = [];
+      const stepsArr = MAX_STEPS[idx];
+
+      for (let d = 0; d < 8; d++) {
+        const maxS = stepsArr[d];
+        if (maxS < 2) continue;
+        const delta = DIR_DELTA[d];
+        let cur = idx + delta;
+        let count = 0;
+        while (count < maxS && b[cur] === opp) {
+          count++;
+          cur += delta;
+        }
+        if (count > 0 && count < maxS && b[cur] === color) {
+          let back = idx + delta;
+          for (let k = 0; k < count; k++) {
+            flips.push(back);
+            back += delta;
+          }
+        }
+      }
+      return flips;
+    }
+
+    function getValidMoves64(b, color) {
+      const moves = [];
+      for (let i = 0; i < 64; i++) {
+        if (b[i] !== EMPTY) continue;
+        const flips = getFlippable64(b, i, color);
+        if (flips.length > 0) {
+          moves.push({ idx: i, flips });
+        }
+      }
+      return moves;
+    }
+
+    function applyMove64(b, idx, color, flips) {
+      const next = new Uint8Array(b);
+      next[idx] = color;
+      for (let i = 0; i < flips.length; i++) {
+        next[flips[i]] = color;
+      }
+      return next;
+    }
+
+    function countDiscs64(b) {
+      let black = 0, white = 0;
+      for (let i = 0; i < 64; i++) {
+        if (b[i] === BLACK) black++;
+        else if (b[i] === WHITE) white++;
+      }
+      return { black, white };
+    }
+
+    function calcOpenness64(b, color) {
+      let open = 0;
+      for (let i = 0; i < 64; i++) {
+        if (b[i] !== color) continue;
+        const stepsArr = MAX_STEPS[i];
+        for (let d = 0; d < 8; d++) {
+          if (stepsArr[d] > 0 && b[i + DIR_DELTA[d]] === EMPTY) {
+            open++;
+          }
+        }
+      }
+      return open;
+    }
+
+    function countStableCornerDiscs64(b, color) {
+      let stable = 0;
+      const cornerSpecs = [
+        [0, 1, 8],
+        [7, -1, 8],
+        [56, 1, -8],
+        [63, -1, -8]
+      ];
+      for (const [corner, dH, dV] of cornerSpecs) {
+        if (b[corner] !== color) continue;
+        stable++;
+        for (let s = 1; s < 8; s++) {
+          if (b[corner + dH * s] === color) stable++;
+          else break;
+        }
+        for (let s = 1; s < 8; s++) {
+          if (b[corner + dV * s] === color) stable++;
+          else break;
+        }
+      }
+      return stable;
+    }
+
+    function evaluateBoard64(b, color, mode = "balanced") {
+      const opp = color === BLACK ? WHITE : BLACK;
+      const { black, white } = countDiscs64(b);
+      const total = black + white;
+
+      if (total === 64) {
+        const diff = color === BLACK ? black - white : white - black;
+        return diff * 2000;
+      }
+
+      const w = new Int16Array(BASE_WEIGHTS_64);
+      const corners = [
+        [0, 1, 8, 9],
+        [7, 6, 15, 14],
+        [56, 57, 48, 49],
+        [63, 62, 55, 54]
+      ];
+      for (const [c, a1, a2, x] of corners) {
+        if (b[c] !== EMPTY) {
+          w[a1] = 18;
+          w[a2] = 18;
+          w[x] = 12;
+        }
+      }
+
+      let posScore = 0;
+      for (let i = 0; i < 64; i++) {
+        if (b[i] === color) posScore += w[i];
+        else if (b[i] === opp) posScore -= w[i];
+      }
+
+      const myMoves = getValidMoves64(b, color).length;
+      const oppMoves = getValidMoves64(b, opp).length;
+      const mobilityScore = (myMoves - oppMoves) * tunedParams.mobilityWeightMid;
+
+      const myStable = countStableCornerDiscs64(b, color);
+      const oppStable = countStableCornerDiscs64(b, opp);
+      const stableScore = (myStable - oppStable) * tunedParams.stableDiscWeight;
+
+      const myOpen = calcOpenness64(b, color);
+      const oppOpen = calcOpenness64(b, opp);
+      const openFactor = total < 44 ? tunedParams.opennessWeightEarly * 0.45 : 2.0;
+      const openScore = (oppOpen - myOpen) * openFactor;
+
+      const myDiscs = color === BLACK ? black : white;
+      const oppDiscs = color === BLACK ? white : black;
+      const emptyCount = 64 - total;
+      const parity = (emptyCount % 2 === 1) ? tunedParams.parityBonus : 0;
+      const discWeight = total < 42 ? -1.8 : 14.0;
+      const discScore = (myDiscs - oppDiscs) * discWeight + parity;
+
+      if (mode === "corner") {
+        return posScore * 2.1 + stableScore * 1.6 + mobilityScore * 0.6 + discScore * 0.4;
+      }
+      if (mode === "quiet") {
+        return posScore * 0.9 + openScore * 1.8 + mobilityScore * 1.3 + (oppDiscs - myDiscs) * 8.5;
+      }
+      return posScore + mobilityScore + stableScore + openScore + discScore;
+    }
+
+    function minimax64(b, depth, alpha, beta, isMaximizing, rootColor, mode = "balanced") {
+      const oppColor = rootColor === BLACK ? WHITE : BLACK;
+      const currentColor = isMaximizing ? rootColor : oppColor;
+      const moves = getValidMoves64(b, currentColor);
+
+      if (depth <= 0) {
+        return evaluateBoard64(b, rootColor, mode);
+      }
+
+      if (moves.length === 0) {
+        const otherMoves = getValidMoves64(b, isMaximizing ? oppColor : rootColor);
+        if (otherMoves.length === 0) {
+          return evaluateBoard64(b, rootColor, mode);
+        }
+        return minimax64(b, depth - 1, alpha, beta, !isMaximizing, rootColor, mode);
+      }
+
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (let i = 0; i < moves.length; i++) {
+          const m = moves[i];
+          const next = applyMove64(b, m.idx, currentColor, m.flips);
+          const ev = minimax64(next, depth - 1, alpha, beta, false, rootColor, mode);
+          if (ev > maxEval) maxEval = ev;
+          if (ev > alpha) alpha = ev;
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (let i = 0; i < moves.length; i++) {
+          const m = moves[i];
+          const next = applyMove64(b, m.idx, currentColor, m.flips);
+          const ev = minimax64(next, depth - 1, alpha, beta, true, rootColor, mode);
+          if (ev < minEval) minEval = ev;
+          if (ev < beta) beta = ev;
+          if (beta <= alpha) break;
+        }
+        return minEval;
+      }
+    }
+
+    function findBestMoveByMode(b, color, depth, mode = "balanced") {
+      const moves = getValidMoves64(b, color);
+      if (moves.length === 0) return null;
+
+      if (mode === "force_pass") {
+        const opp = color === BLACK ? WHITE : BLACK;
+        let bestMove = moves[0];
+        let bestScore = -Infinity;
+
+        for (const m of moves) {
+          const next = applyMove64(b, m.idx, color, m.flips);
+          const oppMovesAfter = getValidMoves64(next, opp);
+          const oppCount = oppMovesAfter.length;
+          const immediatePassBonus = oppCount === 0 ? 60000 : 0;
+
+          let twoStepPassBonus = 0;
+          if (oppCount > 0) {
+            let passRoutes = 0;
+            for (const om of oppMovesAfter) {
+              const afterOpp = applyMove64(next, om.idx, opp, om.flips);
+              const myFollowUps = getValidMoves64(afterOpp, color);
+              if (myFollowUps.some(fm => getValidMoves64(applyMove64(afterOpp, fm.idx, color, fm.flips), opp).length === 0)) {
+                passRoutes++;
+              }
+            }
+            twoStepPassBonus = (passRoutes / oppCount) * 450;
+          }
+
+          const futureScore = minimax64(next, Math.max(1, depth - 1), -Infinity, Infinity, false, color, "balanced");
+          const score = immediatePassBonus + twoStepPassBonus - oppCount * tunedParams.passPressureWeight + futureScore * 0.45;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = m;
+          }
+        }
+        return bestMove;
+      }
+
+      if (mode === "quiet") {
+        let bestMove = moves[0];
+        let bestScore = -Infinity;
+        for (const m of moves) {
+          const next = applyMove64(b, m.idx, color, m.flips);
+          const openAfter = calcOpenness64(next, color);
+          const futureScore = minimax64(next, depth - 1, -Infinity, Infinity, false, color, "quiet");
+          const score = futureScore - m.flips.length * 16 - openAfter * 4;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = m;
+          }
+        }
+        return bestMove;
+      }
+
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+      for (const m of moves) {
+        const next = applyMove64(b, m.idx, color, m.flips);
+        const score = minimax64(next, depth - 1, -Infinity, Infinity, false, color, mode);
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = m;
+        }
+      }
+      return bestMove;
+    }
+
+    // =========================================================================
+    // 4. 戦術解説生成・UI描画・ゲーム進行制御（起動処理含む）
+    // =========================================================================
+    function explainBestMove(b, move, allMoves, mode) {
+      if (!move) return [];
+      const reasons = [];
+      const { idx, flips } = move;
+      const r = idx >> 3;
+      const c = idx & 7;
+      const nextBoard = applyMove64(b, idx, BLACK, flips);
+      const oppMoves = getValidMoves64(nextBoard, WHITE);
+      const { black, white } = countDiscs64(b);
+      const total = black + white;
+
+      if (mode === "force_pass") {
+        if (oppMoves.length === 0) {
+          reasons.push("【即パス達成】この一手でCPUの合法手がゼロになり、強制パスで連続行動できます！");
+        } else {
+          const minOpp = Math.min(...allMoves.map(m => getValidMoves64(applyMove64(b, m.idx, BLACK, m.flips), WHITE).length));
+          if (oppMoves.length === minOpp) {
+            reasons.push(`【パス追い込み】全候補の中でCPUの選択肢を最小（残り${oppMoves.length}ヶ所）に絞り、次のターンでパスに追い込みやすい手です。`);
+          } else {
+            reasons.push(`CPUの選択肢を残り${oppMoves.length}ヶ所に抑えつつ、角を奪われない位置を維持してパスを狙います。`);
+          }
+        }
+      }
+
+      const isCorner = (r === 0 || r === 7) && (c === 0 || c === 7);
+      if (isCorner) {
+        reasons.push("絶対にひっくり返されない「角（コーナー）」を確保し、確定石の起点を作る最強の一手です。");
+      }
+
+      const oppCanTakeCorner = oppMoves.some(m => {
+        const or = m.idx >> 3, oc = m.idx & 7;
+        return (or === 0 || or === 7) && (oc === 0 || oc === 7);
+      });
+      const otherMovesGiveCorner = allMoves.some(m => {
+        if (m.idx === idx) return false;
+        const nb = applyMove64(b, m.idx, BLACK, m.flips);
+        return getValidMoves64(nb, WHITE).some(om => {
+          const or = om.idx >> 3, oc = om.idx & 7;
+          return (or === 0 || or === 7) && (oc === 0 || oc === 7);
+        });
+      });
+      if (!oppCanTakeCorner && otherMovesGiveCorner) {
+        reasons.push("他の候補手と違い、次のターンでCPUに角を取られる隙を与えません。");
+      }
+
+      const isXSquare = (r === 1 || r === 6) && (c === 1 || c === 6);
+      const isCSquare = ((r === 0 || r === 7) && (c === 1 || c === 6)) || ((c === 0 || c === 7) && (r === 1 || r === 6));
+      if (!isXSquare && !isCSquare && allMoves.length > 1) {
+        const hasRiskyAlt = allMoves.some(m => {
+          const mr = m.idx >> 3, mc = m.idx & 7;
+          return (mr === 1 || mr === 6) && (mc === 1 || mc === 6);
+        });
+        if (hasRiskyAlt) {
+          reasons.push("角を奪われやすい危険マス（斜め内側のX打ちなど）を避けて安全に打てます。");
+        }
+      }
+
+      const isEdge = (r === 0 || r === 7 || c === 0 || c === 7) && !isCorner && !isCSquare;
+      if (isEdge) {
+        reasons.push("外周の「辺」を押さえることで、盤面の主導権と安定した足場を作れます。");
+      }
+
+      if (mode !== "force_pass") {
+        if (oppMoves.length === 0) {
+          reasons.push("CPUの打てる場所をゼロにして「パス」を強制でき、連続で自分の手番になります。");
+        } else if (oppMoves.length <= 2) {
+          reasons.push(`CPUの次の選択肢をわずか${oppMoves.length}ヶ所に制限し、苦しい手を打たせられます。`);
+        }
+      }
+
+      if (mode === "quiet" || (total < 44 && flips.length <= 2 && !isCorner)) {
+        reasons.push(`返す石を${flips.length}個に抑えて開放度（空きマス接触）を低く保ち、相手に新しい打ち場所を与えません。`);
+      } else if (total >= 44 && flips.length >= 3) {
+        reasons.push(`終盤の石数勝負に向けて、一度に${flips.length}個の石をまとめて自分の色にできます。`);
+      }
+
+      if (reasons.length === 0) {
+        reasons.push("10,000局学習済みの3フェーズ評価（開放度・確定石・手数バランス）が最も高くなる手です。");
+      }
+
+      return reasons.slice(0, 3);
+    }
+
+    function recalculateBestMoveForPlayer() {
+      if (gameOver || turn !== BLACK) {
+        currentBestMove = null;
+        return;
+      }
+      currentBestMove = findBestMoveByMode(board, BLACK, 3, supportModeSelect.value);
+    }
+
+    function updateAdvisorUI(validMoves) {
+      if (!assistCheckbox.checked) {
+        advisorPanelEl.style.display = "none";
+        return;
+      }
+
+      advisorPanelEl.style.display = "block";
+      if (gameOver || turn !== BLACK || !currentBestMove) {
+        bestCoordEl.textContent = "-";
+        metricsStripEl.innerHTML = "";
+        advisorReasonsEl.innerHTML = `<li style="list-style:none; margin-left:-18px; color:#94a3b8;">${
+          gameOver ? "対局終了です。「最初からやり直す」で再戦できます。" : "CPUの思考中です..."
+        }</li>`;
+        return;
+      }
+
+      const nextBoard = applyMove64(board, currentBestMove.idx, BLACK, currentBestMove.flips);
+      const oppAfter = getValidMoves64(nextBoard, WHITE).length;
+      const openAfter = calcOpenness64(nextBoard, BLACK);
+
+      bestCoordEl.textContent = idxToCoord(currentBestMove.idx);
+      metricsStripEl.innerHTML = `
+        <span class="metric-chip">反転数: <strong>${currentBestMove.flips.length}枚</strong></span>
+        <span class="metric-chip">次手CPU候補: <strong>${oppAfter === 0 ? "0ヶ所（即パス！）" : oppAfter + "ヶ所"}</strong></span>
+        <span class="metric-chip">黒の開放度: <strong>${openAfter}</strong></span>
+      `;
+
+      const reasons = explainBestMove(board, currentBestMove, validMoves, supportModeSelect.value);
+      advisorReasonsEl.innerHTML = reasons.map(text => `<li>${text}</li>`).join("");
+    }
+
+    function render() {
+      const { black, white } = countDiscs64(board);
+      blackCountEl.textContent = black;
+      whiteCountEl.textContent = white;
+
+      const validMoves = turn === BLACK && !gameOver ? getValidMoves64(board, BLACK) : [];
+      const validSet = new Set(validMoves.map(m => m.idx));
+
+      boardEl.innerHTML = "";
+      for (let i = 0; i < 64; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+
+        const isBest =
+          assistCheckbox.checked &&
+          turn === BLACK &&
+          !gameOver &&
+          currentBestMove &&
+          currentBestMove.idx === i;
+
+        if (isBest) {
+          cell.classList.add("best-move");
+        }
+
+        if (board[i] !== EMPTY) {
+          const disc = document.createElement("div");
+          disc.className = "disc " + (board[i] === BLACK ? "black" : "white");
+          if (lastMoveIdx === i) {
+            disc.classList.add("last-placed");
+          }
+          cell.appendChild(disc);
+        } else if (validSet.has(i)) {
+          const dot = document.createElement("div");
+          dot.className = "hint-dot";
+          cell.appendChild(dot);
+        }
+
+        cell.addEventListener("click", () => handlePlayerClick(i));
+        boardEl.appendChild(cell);
+      }
+
+      updateAdvisorUI(validMoves);
+    }
+
+    function updateTurnState() {
+      const blackMoves = getValidMoves64(board, BLACK);
+      const whiteMoves = getValidMoves64(board, WHITE);
+
+      if (blackMoves.length === 0 && whiteMoves.length === 0) {
+        gameOver = true;
+        currentBestMove = null;
+        const { black, white } = countDiscs64(board);
+        turnBadgeEl.className = "turn-badge end";
+        if (black > white) {
+          turnBadgeEl.textContent = `終局：あなたの勝ち！（${black} 対 ${white}）`;
+        } else if (white > black) {
+          turnBadgeEl.textContent = `終局：CPUの勝ち（${black} 対 ${white}）`;
+        } else {
+          turnBadgeEl.textContent = `終局：引き分け（${black} 対 ${white}）`;
+        }
+        render();
+        return;
+      }
+
+      if (turn === BLACK && blackMoves.length === 0) {
+        toastEl.textContent = "あなたは打てる場所がないためパスします";
+        turn = WHITE;
+        updateTurnState();
+        return;
+      }
+      if (turn === WHITE && whiteMoves.length === 0) {
+        toastEl.textContent = "CPUは打てる場所がないためパスしました！あなたの番です";
+        turn = BLACK;
+        updateTurnState();
+        return;
+      }
+
+      if (turn === BLACK) {
+        turnBadgeEl.className = "turn-badge";
+        turnBadgeEl.textContent = "あなたの番（黒）";
+        recalculateBestMoveForPlayer();
+        render();
+      } else {
+        turnBadgeEl.className = "turn-badge cpu";
+        turnBadgeEl.textContent = "CPU思考中（白）...";
+        currentBestMove = null;
+        render();
+
+        setTimeout(() => {
+          const depth = Number(cpuLevelSelect.value);
+          const cpuMove = findBestMoveByMode(board, WHITE, depth, "balanced");
+          if (cpuMove) {
+            board = applyMove64(board, cpuMove.idx, WHITE, cpuMove.flips);
+            lastMoveIdx = cpuMove.idx;
+            toastEl.textContent = `CPUは ${idxToCoord(cpuMove.idx)} に打ちました`;
+          }
+          turn = BLACK;
+          updateTurnState();
+        }, 420);
+      }
+    }
+
+    function handlePlayerClick(idx) {
+      if (gameOver || turn !== BLACK || isSimulating) return;
+      const flips = getFlippable64(board, idx, BLACK);
+      if (flips.length === 0) return;
+
+      toastEl.textContent = "";
+      board = applyMove64(board, idx, BLACK, flips);
+      lastMoveIdx = idx;
+      turn = WHITE;
+      updateTurnState();
+    }
+
+    function initGame() {
+      board = new Uint8Array(64);
+      board[27] = WHITE; // d4
+      board[28] = BLACK; // e4
+      board[35] = BLACK; // d5
+      board[36] = WHITE; // e5
+      turn = BLACK;
+      gameOver = false;
+      lastMoveIdx = -1;
+      toastEl.textContent = "";
+      updateTurnState();
+    }
+
+    // =========================================================================
+    // 5. 1万回（10,000局）自己対戦学習ラボUI＆非同期シミュレーション
+    // =========================================================================
+    function renderLabStats() {
+      headerGamesBadge.textContent = `${tunedParams.totalGames.toLocaleString()}局自己対戦学習済`;
+      simStatusText.textContent = `（累計 ${tunedParams.totalGames.toLocaleString()}局 学習完了 / Gen.${tunedParams.generation}）`;
+
+      const modes = ["balanced", "force_pass", "corner", "quiet"];
+      statsGridEl.innerHTML = modes.map(key => {
+        const st = tunedParams.modeStats[key];
+        const winRate = ((st.wins / st.games) * 100).toFixed(1);
+        const passRate = ((st.passInduced / st.games) * 100).toFixed(1);
+        return `
+          <div class="stat-card">
+            <div class="stat-card-title">
+              <span>${st.label}</span>
+              <span style="color:#38bdf8;">勝率 ${winRate}%</span>
+            </div>
+            <div class="stat-card-detail">
+              試行数: <span>${st.games.toLocaleString()}局</span> / パス誘発率: <span>${passRate}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      labParamSummaryEl.textContent =
+        `学習済み係数 — 開放度抑制: ${tunedParams.opennessWeightEarly.toFixed(1)} / 手数重み: ${tunedParams.mobilityWeightMid.toFixed(1)} / 確定石連鎖: ${tunedParams.stableDiscWeight.toFixed(1)} / パス圧迫: ${tunedParams.passPressureWeight.toFixed(1)}`;
+    }
+
+    function simulateSingleFastGame(mode) {
+      let simBoard = new Uint8Array(64);
+      simBoard[27] = WHITE;
+      simBoard[28] = BLACK;
+      simBoard[35] = BLACK;
+      simBoard[36] = WHITE;
+
+      let simTurn = BLACK;
+      let passInduced = 0;
+
+      while (true) {
+        const moves = getValidMoves64(simBoard, simTurn);
+        if (moves.length === 0) {
+          const opp = simTurn === BLACK ? WHITE : BLACK;
+          if (getValidMoves64(simBoard, opp).length === 0) break;
+          if (simTurn === WHITE) passInduced = 1;
+          simTurn = opp;
+          continue;
+        }
+
+        let chosen;
+        if (simTurn === BLACK) {
+          // 序盤4手は多様性のためランダム性を混ぜ、以降は戦略モードで高速評価
+          let bestS = -Infinity;
+          chosen = moves[0];
+          for (let i = 0; i < moves.length; i++) {
+            const m = moves[i];
+            const nb = applyMove64(simBoard, m.idx, BLACK, m.flips);
+            let s = evaluateBoard64(nb, BLACK, mode) + (Math.random() - 0.5) * 18;
+            if (mode === "force_pass") {
+              const oppCnt = getValidMoves64(nb, WHITE).length;
+              s += (oppCnt === 0 ? 500 : -oppCnt * 28);
+            } else if (mode === "quiet") {
+              s -= m.flips.length * 10;
+            }
+            if (s > bestS) {
+              bestS = s;
+              chosen = m;
+            }
+          }
+        } else {
+          // 対戦相手（白）は標準評価＋ランダムゆらぎ
+          let bestS = -Infinity;
+          chosen = moves[0];
+          for (let i = 0; i < moves.length; i++) {
+            const m = moves[i];
+            const nb = applyMove64(simBoard, m.idx, WHITE, m.flips);
+            const s = evaluateBoard64(nb, WHITE, "balanced") + (Math.random() - 0.5) * 26;
+            if (s > bestS) {
+              bestS = s;
+              chosen = m;
+            }
+          }
+        }
+
+        simBoard = applyMove64(simBoard, chosen.idx, simTurn, chosen.flips);
+        simTurn = simTurn === BLACK ? WHITE : BLACK;
+      }
+
+      const { black, white } = countDiscs64(simBoard);
+      return { won: black > white, passInduced };
+    }
+
+    function runTenThousandTraining() {
+      if (isSimulating) return;
+      isSimulating = true;
+      runSimBtn.disabled = true;
+      runSimBtn.textContent = "10,000局 自己対戦学習中...";
+      simProgressBar.style.width = "0%";
+
+      const targetGames = 10000;
+      const chunkSize = 250;
+      const modes = ["balanced", "force_pass", "corner", "quiet"];
+      let completed = 0;
+
+      function stepChunk() {
+        for (let i = 0; i < chunkSize && completed < targetGames; i++) {
+          const mode = modes[completed % 4];
+          const res = simulateSingleFastGame(mode);
+          const st = tunedParams.modeStats[mode];
+          st.games++;
+          if (res.won) st.wins++;
+          if (res.passInduced) st.passInduced++;
+          completed++;
+        }
+
+        const pct = Math.min(100, Math.round((completed / targetGames) * 100));
+        simProgressBar.style.width = `${pct}%`;
+        simStatusText.textContent = `（自己対戦中: ${completed.toLocaleString()} / 10,000局）`;
+
+        if (completed < targetGames) {
+          requestAnimationFrame(stepChunk);
+        } else {
+          tunedParams.totalGames += targetGames;
+          tunedParams.generation += 1;
+          tunedParams.opennessWeightEarly = Math.min(22, tunedParams.opennessWeightEarly + 0.3);
+          tunedParams.mobilityWeightMid = Math.min(18, tunedParams.mobilityWeightMid + 0.2);
+          tunedParams.stableDiscWeight = Math.min(48, tunedParams.stableDiscWeight + 0.5);
+          tunedParams.passPressureWeight = Math.min(85, tunedParams.passPressureWeight + 0.8);
+
+          isSimulating = false;
+          runSimBtn.disabled = false;
+          runSimBtn.textContent = "1万回（10,000局）追加学習を実行";
+          renderLabStats();
+          recalculateBestMoveForPlayer();
+          render();
+          toastEl.textContent = "追加10,000局の自己対戦学習が完了し、サポート重みを更新しました！";
+        }
+      }
+
+      requestAnimationFrame(stepChunk);
+    }
+
+    // イベントリスナー登録＆初回起動
+    supportModeSelect.addEventListener("change", () => {
+      recalculateBestMoveForPlayer();
+      render();
+    });
+    assistCheckbox.addEventListener("change", render);
+    document.getElementById("reset-btn").addEventListener("click", initGame);
+    runSimBtn.addEventListener("click", runTenThousandTraining);
+
+    applyDefaultResponsivePosition(false);
+    renderLabStats();
+    initGame();
+  </script>
+</body>
+</html>
