@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>チャリ走DX</title>
+    <title>チャリ走DX - GA4計測対応ランゲーム</title>
 
     <!-- =====================================================================
          Google Analytics 4 (GA4 / gtag.js) 基盤初期化
@@ -25,6 +25,8 @@
             user-select: none;
             -webkit-user-select: none;
             overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
         }
 
         /* 立体的なアーケード風ボタン */
@@ -54,95 +56,95 @@
         }
     </style>
 </head>
-<body class="bg-slate-950 flex items-center justify-center min-h-screen p-2 sm:p-4">
+<body class="bg-slate-950 flex items-center justify-center w-screen h-[100dvh] p-1.5 sm:p-4 overflow-hidden">
 
-    <!-- ゲームメインコンテナ -->
-    <div id="game-wrapper" class="relative w-full max-w-4xl aspect-[16/10] sm:aspect-[16/9] bg-sky-300 rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-800">
+    <!-- ゲームメインコンテナ：スマホでは画面高さいっぱいに広げ、PCでは16:9の最大幅内に収める -->
+    <div id="game-wrapper" class="relative w-full h-full max-w-4xl sm:h-auto sm:max-h-[92dvh] sm:aspect-[16/9] bg-sky-300 rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800">
         
         <!-- ゲーム描画キャンバス -->
         <canvas id="gameCanvas"></canvas>
 
         <!-- マイルストーン達成ポップアップ通知 -->
-        <div id="milestone-toast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-            <div class="bg-slate-900/90 text-amber-300 border-2 border-amber-400 px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2 text-xs sm:text-sm font-black tracking-wide animate-bounce">
+        <div id="milestone-toast" class="hidden absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-max max-w-[90%]">
+            <div class="bg-slate-900/90 text-amber-300 border-2 border-amber-400 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-xl flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-sm font-black tracking-wide animate-bounce">
                 <span>🏆 ACHIEVEMENT:</span>
                 <span id="milestone-toast-text">100m 突破！</span>
             </div>
         </div>
 
         <!-- プレイ中のHUD（スコア・モード表示） -->
-        <div id="hud" class="hidden absolute top-0 left-0 w-full p-3 sm:p-5 flex justify-between items-start pointer-events-none">
+        <div id="hud" class="hidden absolute top-0 left-0 w-full p-2.5 sm:p-5 flex justify-between items-start gap-2 pointer-events-none">
             <!-- 現在のモード表示バッジ -->
-            <div class="flex flex-col gap-1.5">
-                <span id="hud-mode-badge" class="inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-amber-400 text-slate-900">
+            <div class="flex flex-col gap-1 sm:gap-1.5">
+                <span id="hud-mode-badge" class="inline-block px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-amber-400 text-slate-900">
                     通常モード (2段ジャンプ)
                 </span>
-                <div class="flex flex-wrap gap-1.5">
-                    <span id="hud-jump-info" class="text-xs sm:text-sm font-bold text-slate-800 bg-white/85 backdrop-blur-sm px-2.5 py-0.5 rounded-lg inline-block w-fit">
+                <div class="flex flex-wrap gap-1 sm:gap-1.5">
+                    <span id="hud-jump-info" class="text-[11px] sm:text-sm font-bold text-slate-800 bg-white/85 backdrop-blur-sm px-2 sm:px-2.5 py-0.5 rounded-lg inline-block w-fit">
                         残りジャンプ: 2回
                     </span>
-                    <span id="hud-total-jumps" class="text-xs sm:text-sm font-bold text-indigo-900 bg-indigo-100/90 backdrop-blur-sm px-2.5 py-0.5 rounded-lg inline-block w-fit">
+                    <span id="hud-total-jumps" class="text-[11px] sm:text-sm font-bold text-indigo-900 bg-indigo-100/90 backdrop-blur-sm px-2 sm:px-2.5 py-0.5 rounded-lg inline-block w-fit">
                         累計ジャンプ: 0回
                     </span>
                 </div>
             </div>
 
             <!-- 走行距離・ハイスコア -->
-            <div class="text-right bg-slate-900/85 text-white px-4 py-2 rounded-xl border-2 border-slate-700 shadow-lg">
-                <div class="text-[10px] sm:text-xs text-slate-300 font-bold">走行距離</div>
-                <div id="hud-distance" class="text-2xl sm:text-4xl font-black tracking-tight text-amber-400 font-mono">
-                    0000<span class="text-sm sm:text-lg ml-0.5 text-white">m</span>
+            <div class="text-right bg-slate-900/85 text-white px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border-2 border-slate-700 shadow-lg shrink-0">
+                <div class="text-[9px] sm:text-xs text-slate-300 font-bold">走行距離</div>
+                <div id="hud-distance" class="text-xl sm:text-4xl font-black tracking-tight text-amber-400 font-mono leading-tight">
+                    0000<span class="text-xs sm:text-lg ml-0.5 text-white">m</span>
                 </div>
-                <div id="hud-best" class="text-[10px] sm:text-xs text-sky-300 font-bold mt-0.5">
+                <div id="hud-best" class="text-[9px] sm:text-xs text-sky-300 font-bold mt-0.5">
                     BEST: 0000m
                 </div>
             </div>
         </div>
 
         <!-- タイトル / モード選択画面 -->
-        <div id="start-screen" class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
-            <div class="bg-white/95 border-4 border-slate-900 rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-2xl">
-                <div class="inline-block bg-rose-500 text-white text-xs font-black px-3 py-1 rounded-full mb-2 border-2 border-slate-900">
+        <div id="start-screen" class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
+            <div class="bg-white/95 border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-md w-full shadow-2xl my-auto">
+                <div class="inline-block bg-rose-500 text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-1.5 sm:mb-2 border-2 border-slate-900">
                     爆走アクション！
                 </div>
-                <h1 class="text-4xl sm:text-5xl font-black text-amber-400 text-outline tracking-wider mb-2">
+                <h1 class="text-3xl sm:text-5xl font-black text-amber-400 text-outline tracking-wider mb-1.5 sm:mb-2">
                     チャリ走DX
                 </h1>
-                <p class="text-slate-600 text-xs sm:text-sm font-bold mb-6">
+                <p class="text-slate-600 text-xs sm:text-sm font-bold mb-4 sm:mb-6">
                     画面タップ・クリック または [Space / ↑] でジャンプ！
                 </p>
 
                 <!-- モード選択ボタン群 -->
-                <div class="space-y-3 sm:space-y-4">
+                <div class="space-y-2.5 sm:space-y-4">
                     <!-- 通常モード -->
-                    <button id="btn-normal-mode" class="btn-arcade w-full bg-amber-400 hover:bg-amber-300 text-slate-900 border-4 border-slate-900 rounded-2xl p-3.5 sm:p-4 text-left flex items-center justify-between cursor-pointer">
+                    <button id="btn-normal-mode" class="btn-arcade w-full bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between cursor-pointer">
                         <div>
-                            <div class="text-lg sm:text-xl font-black flex items-center gap-2">
+                            <div class="text-base sm:text-xl font-black flex items-center gap-1.5 sm:gap-2">
                                 <span>🚲 通常モード</span>
                             </div>
-                            <div class="text-xs font-bold text-slate-800 mt-0.5">
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-800 mt-0.5">
                                 王道の2段ジャンプ！スリル満点の崖越え
                             </div>
                         </div>
                         <div class="text-right shrink-0 ml-2">
-                            <span class="block text-[10px] font-bold text-slate-700">BEST</span>
+                            <span class="block text-[9px] sm:text-[10px] font-bold text-slate-700">BEST</span>
                             <span id="best-normal-display" class="text-sm sm:text-base font-black font-mono">0m</span>
                         </div>
                     </button>
 
                     <!-- 無限ジャンプモード -->
-                    <button id="btn-infinite-mode" class="btn-arcade w-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-white border-4 border-slate-900 rounded-2xl p-3.5 sm:p-4 text-left flex items-center justify-between cursor-pointer">
+                    <button id="btn-infinite-mode" class="btn-arcade w-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-white border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between cursor-pointer">
                         <div>
-                            <div class="text-lg sm:text-xl font-black flex items-center gap-2">
+                            <div class="text-base sm:text-xl font-black flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 <span>🚀 無限ジャンプモード</span>
-                                <span class="bg-yellow-300 text-slate-900 text-[10px] px-2 py-0.5 rounded-full font-black">ORIGINAL</span>
+                                <span class="bg-yellow-300 text-slate-900 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-black">ORIGINAL</span>
                             </div>
-                            <div class="text-xs font-bold text-cyan-50 mt-0.5">
+                            <div class="text-[11px] sm:text-xs font-bold text-cyan-50 mt-0.5">
                                 空中で何回でもジャンプ可能！爽快空中散歩
                             </div>
                         </div>
                         <div class="text-right shrink-0 ml-2">
-                            <span class="block text-[10px] font-bold text-cyan-100">BEST</span>
+                            <span class="block text-[9px] sm:text-[10px] font-bold text-cyan-100">BEST</span>
                             <span id="best-infinite-display" class="text-sm sm:text-base font-black font-mono">0m</span>
                         </div>
                     </button>
@@ -151,38 +153,38 @@
         </div>
 
         <!-- ゲームオーバー画面 -->
-        <div id="gameover-screen" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
-            <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl">
-                <div id="gameover-reason" class="text-rose-500 font-black text-sm sm:text-base mb-1">
+        <div id="gameover-screen" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
+            <div class="bg-white border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-sm w-full shadow-2xl my-auto">
+                <div id="gameover-reason" class="text-rose-500 font-black text-xs sm:text-base mb-0.5 sm:mb-1">
                     崖に落ちた！
                 </div>
-                <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">
+                <h2 class="text-2xl sm:text-4xl font-black text-slate-900 mb-3 sm:mb-4">
                     GAME OVER
                 </h2>
 
                 <!-- スコア結果表示ボックス -->
-                <div class="bg-slate-100 border-2 border-slate-300 rounded-2xl p-4 mb-5">
-                    <div id="result-mode-label" class="text-xs font-black text-slate-500 mb-1">
+                <div class="bg-slate-100 border-2 border-slate-300 rounded-xl sm:rounded-2xl p-3 sm:p-4 mb-4 sm:mb-5">
+                    <div id="result-mode-label" class="text-[11px] sm:text-xs font-black text-slate-500 mb-0.5 sm:mb-1">
                         通常モード
                     </div>
-                    <div class="text-4xl sm:text-5xl font-black text-amber-500 font-mono my-1">
-                        <span id="result-distance">0</span><span class="text-xl text-slate-700 ml-1">m</span>
+                    <div class="text-3xl sm:text-5xl font-black text-amber-500 font-mono my-0.5 sm:my-1">
+                        <span id="result-distance">0</span><span class="text-lg sm:text-xl text-slate-700 ml-1">m</span>
                     </div>
-                    <div id="new-record-badge" class="hidden inline-block bg-rose-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full mt-1 animate-bounce">
+                    <div id="new-record-badge" class="hidden inline-block bg-rose-500 text-white text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full mt-1 animate-bounce">
                         🎉 NEW RECORD!
                     </div>
-                    <div class="flex justify-center gap-4 text-xs font-bold text-slate-500 mt-2 pt-2 border-t border-slate-200">
+                    <div class="flex justify-center gap-3 sm:gap-4 text-[11px] sm:text-xs font-bold text-slate-500 mt-2 pt-2 border-t border-slate-200">
                         <span>最高記録: <strong id="result-best" class="text-slate-800">0m</strong></span>
                         <span>総ジャンプ: <strong id="result-jumps" class="text-slate-800">0回</strong></span>
                     </div>
                 </div>
 
                 <!-- アクションボタン -->
-                <div class="flex flex-col gap-3">
-                    <button id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-lg py-3 rounded-xl border-4 border-slate-900 cursor-pointer">
+                <div class="flex flex-col gap-2.5 sm:gap-3">
+                    <button id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-base sm:text-lg py-2.5 sm:py-3 rounded-xl border-3 sm:border-4 border-slate-900 cursor-pointer">
                         🔄 もう一度走る
                     </button>
-                    <button id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-sm py-2.5 rounded-xl border-2 border-slate-900 cursor-pointer">
+                    <button id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xs sm:text-sm py-2 sm:py-2.5 rounded-xl border-2 border-slate-900 cursor-pointer">
                         タイトル / モード変更
                     </button>
                 </div>
@@ -430,13 +432,28 @@
                 const wrapper = document.getElementById('game-wrapper');
                 const rect = wrapper.getBoundingClientRect();
                 const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const prevHeight = height;
                 width = rect.width;
                 height = rect.height;
                 canvas.width = Math.round(width * dpr);
                 canvas.height = Math.round(height * dpr);
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // 画面回転やモバイルアドレスバー伸縮時に既存の足場・プレイヤー位置も高さ比率に追従させる
+                if (prevHeight > 0 && height > 0 && Math.abs(prevHeight - height) > 2 && platforms.length > 0) {
+                    const ratioY = height / prevHeight;
+                    platforms.forEach(p => {
+                        p.y *= ratioY;
+                        p.height = height - p.y + 80;
+                    });
+                    player.y *= ratioY;
+                    player.x = Math.min(140, width * 0.18);
+                }
             }
             window.addEventListener('resize', resizeCanvas);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', resizeCanvas);
+            }
             resizeCanvas();
 
             // ゲーム状態変数
