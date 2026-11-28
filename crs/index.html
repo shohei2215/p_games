@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>チャリ走DX - GA4計測対応ランゲーム</title>
+    <title>チャリ走DX</title>
 
     <!-- =====================================================================
          Google Analytics 4 (GA4 / gtag.js) 基盤初期化
@@ -22,8 +22,6 @@
         body {
             font-family: 'M PLUS Rounded 1c', sans-serif;
             touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
             overflow: hidden;
             height: 100vh;
             height: 100dvh;
@@ -33,6 +31,8 @@
         .btn-arcade {
             transition: all 0.1s ease;
             box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+            touch-action: manipulation;
+            cursor: pointer;
         }
         .btn-arcade:active {
             transform: translateY(4px);
@@ -102,7 +102,7 @@
         </div>
 
         <!-- タイトル / モード選択画面 -->
-        <div id="start-screen" class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
+        <div id="start-screen" class="absolute inset-0 z-30 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
             <div class="bg-white/95 border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-md w-full shadow-2xl my-auto">
                 <div class="inline-block bg-rose-500 text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-1.5 sm:mb-2 border-2 border-slate-900">
                     爆走アクション！
@@ -117,7 +117,7 @@
                 <!-- モード選択ボタン群 -->
                 <div class="space-y-2.5 sm:space-y-4">
                     <!-- 通常モード -->
-                    <button id="btn-normal-mode" class="btn-arcade w-full bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between cursor-pointer">
+                    <button type="button" id="btn-normal-mode" class="btn-arcade w-full bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between">
                         <div>
                             <div class="text-base sm:text-xl font-black flex items-center gap-1.5 sm:gap-2">
                                 <span>🚲 通常モード</span>
@@ -133,7 +133,7 @@
                     </button>
 
                     <!-- 無限ジャンプモード -->
-                    <button id="btn-infinite-mode" class="btn-arcade w-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-white border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between cursor-pointer">
+                    <button type="button" id="btn-infinite-mode" class="btn-arcade w-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-white border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between">
                         <div>
                             <div class="text-base sm:text-xl font-black flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 <span>🚀 無限ジャンプモード</span>
@@ -153,7 +153,7 @@
         </div>
 
         <!-- ゲームオーバー画面 -->
-        <div id="gameover-screen" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
+        <div id="gameover-screen" class="hidden absolute inset-0 z-30 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
             <div class="bg-white border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-sm w-full shadow-2xl my-auto">
                 <div id="gameover-reason" class="text-rose-500 font-black text-xs sm:text-base mb-0.5 sm:mb-1">
                     崖に落ちた！
@@ -181,10 +181,10 @@
 
                 <!-- アクションボタン -->
                 <div class="flex flex-col gap-2.5 sm:gap-3">
-                    <button id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-base sm:text-lg py-2.5 sm:py-3 rounded-xl border-3 sm:border-4 border-slate-900 cursor-pointer">
+                    <button type="button" id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-base sm:text-lg py-2.5 sm:py-3 rounded-xl border-3 sm:border-4 border-slate-900">
                         🔄 もう一度走る
                     </button>
-                    <button id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xs sm:text-sm py-2 sm:py-2.5 rounded-xl border-2 border-slate-900 cursor-pointer">
+                    <button type="button" id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xs sm:text-sm py-2 sm:py-2.5 rounded-xl border-2 border-slate-900">
                         タイトル / モード変更
                     </button>
                 </div>
@@ -428,35 +428,7 @@
             let width = 800;
             let height = 450;
 
-            function resizeCanvas() {
-                const wrapper = document.getElementById('game-wrapper');
-                const rect = wrapper.getBoundingClientRect();
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                const prevHeight = height;
-                width = rect.width;
-                height = rect.height;
-                canvas.width = Math.round(width * dpr);
-                canvas.height = Math.round(height * dpr);
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-                // 画面回転やモバイルアドレスバー伸縮時に既存の足場・プレイヤー位置も高さ比率に追従させる
-                if (prevHeight > 0 && height > 0 && Math.abs(prevHeight - height) > 2 && platforms.length > 0) {
-                    const ratioY = height / prevHeight;
-                    platforms.forEach(p => {
-                        p.y *= ratioY;
-                        p.height = height - p.y + 80;
-                    });
-                    player.y *= ratioY;
-                    player.x = Math.min(140, width * 0.18);
-                }
-            }
-            window.addEventListener('resize', resizeCanvas);
-            if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', resizeCanvas);
-            }
-            resizeCanvas();
-
-            // ゲーム状態変数
+            // ゲーム状態変数（resizeCanvasから参照されるため先に宣言）
             let gameState = 'TITLE'; // 'TITLE' | 'PLAYING' | 'GAMEOVER'
             let gameMode = 'normal'; // 'normal' | 'infinite'
             let distance = 0;
@@ -465,20 +437,6 @@
             let runStartTimeMs = 0;
             let lastTimestamp = 0;
             let wheelAngle = 0;
-
-            // マイルストーン達成管理（1プレイ1回のみ発火）
-            const MILESTONES = [100, 300, 500, 1000, 2000];
-            let achievedMilestones = new Set();
-            let toastTimeoutId = null;
-
-            function showMilestoneToast(meters) {
-                milestoneToastText.textContent = `${meters}m 突破！`;
-                milestoneToast.classList.remove('hidden');
-                if (toastTimeoutId) clearTimeout(toastTimeoutId);
-                toastTimeoutId = setTimeout(() => {
-                    milestoneToast.classList.add('hidden');
-                }, 2200);
-            }
 
             // プレイヤー（チャリ）オブジェクト
             const player = {
@@ -501,6 +459,48 @@
             let hills = [];
             let ripples = [];
             let particles = [];
+
+            function resizeCanvas() {
+                const wrapper = document.getElementById('game-wrapper');
+                const rect = wrapper.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const prevHeight = height;
+                width = rect.width || 800;
+                height = rect.height || 450;
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // 画面回転やモバイルアドレスバー伸縮時に既存の足場・プレイヤー位置も高さ比率に追従させる
+                if (prevHeight > 0 && height > 0 && Math.abs(prevHeight - height) > 2 && platforms.length > 0) {
+                    const ratioY = height / prevHeight;
+                    platforms.forEach(p => {
+                        p.y *= ratioY;
+                        p.height = height - p.y + 80;
+                    });
+                    player.y *= ratioY;
+                    player.x = Math.min(140, width * 0.18);
+                }
+            }
+            window.addEventListener('resize', resizeCanvas);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', resizeCanvas);
+            }
+            resizeCanvas();
+
+            // マイルストーン達成管理（1プレイ1回のみ発火）
+            const MILESTONES = [100, 300, 500, 1000, 2000];
+            let achievedMilestones = new Set();
+            let toastTimeoutId = null;
+
+            function showMilestoneToast(meters) {
+                milestoneToastText.textContent = `${meters}m 突破！`;
+                milestoneToast.classList.remove('hidden');
+                if (toastTimeoutId) clearTimeout(toastTimeoutId);
+                toastTimeoutId = setTimeout(() => {
+                    milestoneToast.classList.add('hidden');
+                }, 2200);
+            }
 
             function initBackground() {
                 clouds = [];
@@ -1056,9 +1056,26 @@
             initBackground();
             spawnInitialPlatforms();
 
+            // タッチ・クリック両対応の確実なボタンハンドラ登録ヘルパー
+            function bindActionButton(btnElement, handler) {
+                if (!btnElement) return;
+                let lastTriggered = 0;
+                const invokeOnce = (e) => {
+                    e.stopPropagation();
+                    const now = Date.now();
+                    if (now - lastTriggered < 350) return;
+                    lastTriggered = now;
+                    handler(e);
+                };
+                btnElement.addEventListener('click', invokeOnce);
+                btnElement.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    invokeOnce(e);
+                }, { passive: false });
+            }
+
             // UIボタンイベント登録
-            btnNormalMode.addEventListener('click', (e) => {
-                e.stopPropagation();
+            bindActionButton(btnNormalMode, () => {
                 window.trackGA4Event('select_content', {
                     content_type: 'game_mode',
                     item_id: 'normal_2jump_mode'
@@ -1066,8 +1083,7 @@
                 startGame('normal');
             });
 
-            btnInfiniteMode.addEventListener('click', (e) => {
-                e.stopPropagation();
+            bindActionButton(btnInfiniteMode, () => {
                 window.trackGA4Event('select_content', {
                     content_type: 'game_mode',
                     item_id: 'infinite_jump_mode'
@@ -1075,23 +1091,19 @@
                 startGame('infinite');
             });
 
-            btnRetry.addEventListener('click', (e) => {
-                e.stopPropagation();
+            bindActionButton(btnRetry, () => {
                 startGame(gameMode);
             });
 
-            btnSwitchMode.addEventListener('click', (e) => {
-                e.stopPropagation();
+            bindActionButton(btnSwitchMode, () => {
                 gameState = 'TITLE';
                 gameoverScreen.classList.add('hidden');
                 hud.classList.add('hidden');
                 startScreen.classList.remove('hidden');
             });
 
-            // ジャンプ入力（マウス・タッチ・キーボード）
-            const gameWrapper = document.getElementById('game-wrapper');
-            gameWrapper.addEventListener('pointerdown', (e) => {
-                if (e.target.closest('button')) return;
+            // ジャンプ入力（キャンバス上のマウス・タッチ・キーボード）
+            canvas.addEventListener('pointerdown', (e) => {
                 if (gameState === 'PLAYING') {
                     e.preventDefault();
                     triggerJump();
@@ -1108,14 +1120,15 @@
             });
 
             // ウィンドウロード後にループ開始
-            window.addEventListener('load', () => {
-                resizeCanvas();
-                requestAnimationFrame(gameLoop);
-            });
-            if (document.readyState === 'complete') {
+            let loopStarted = false;
+            function ensureLoopStarted() {
+                if (loopStarted) return;
+                loopStarted = true;
                 resizeCanvas();
                 requestAnimationFrame(gameLoop);
             }
+            window.addEventListener('load', ensureLoopStarted);
+            ensureLoopStarted();
         })();
     </script>
 </body>
