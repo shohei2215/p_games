@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走） | 公式サイト</title>
-  <meta name="description" content="AI最善手サポート付きオセロ・チェスや、爽快アクション『ゴムdeびょーん』『チャリ走』をPC・スマホで無料プレイできるブラウザゲーム集。" />
+  <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス） | 公式サイト</title>
+  <meta name="description" content="AI最善手サポート付きオセロ・チェス、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。" />
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（./config.ini から測定IDを読み込み） -->
   <script src="./ga4.js"></script>
@@ -162,6 +162,11 @@
       box-shadow: 0 10px 24px rgba(245, 158, 11, 0.38);
     }
 
+    .cta-btn.ttls {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      box-shadow: 0 10px 24px rgba(168, 85, 247, 0.38);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -294,14 +299,17 @@
         <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;">
           チャリ走 →
         </a>
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'header')" style="color:#d8b4fe;">
+          テトリス →
+        </a>
       </nav>
     </header>
 
     <section class="hero">
-      <span class="hero-tag">ボードゲーム × アクションゲーム 公開中</span>
+      <span class="hero-tag">ボードゲーム × アクション × パズル 公開中</span>
       <h1>思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集</h1>
       <p>
-        最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」から、直感操作で楽しむアクション「ゴムdeびょーん」「チャリ走」まで、ブラウザからすぐ無料で遊べます。
+        最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。
       </p>
 
       <!-- 各ゲームへのメインリンクボタン -->
@@ -320,6 +328,10 @@
         </a>
         <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'hero')" class="cta-btn crs">
           <span>🚲 チャリ走</span>
+          <span>▶</span>
+        </a>
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'hero')" class="cta-btn ttls">
+          <span>🧱 テトリス</span>
           <span>▶</span>
         </a>
       </div>
@@ -379,13 +391,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🚲💨</span>
-            <span class="genre-pill new">NEW! ランアクション</span>
+            <span class="genre-pill">ランアクション</span>
           </div>
           <h2>チャリ走</h2>
           <p>自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。</p>
         </div>
         <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'card')" class="card-link" style="color:#fcd34d;">
           <span>▶ チャリ走をプレイする</span>
+        </a>
+      </article>
+
+      <!-- 5. テトリス -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🧱✨</span>
+            <span class="genre-pill new">NEW! 落ちものパズル</span>
+          </div>
+          <h2>テトリス（TETRIS NEO）</h2>
+          <p>SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。</p>
+        </div>
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'card')" class="card-link" style="color:#d8b4fe;">
+          <span>▶ テトリスをプレイする</span>
         </a>
       </article>
     </section>
