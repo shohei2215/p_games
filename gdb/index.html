@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ゴムdeびょーん - Modern Edition</title>
+<!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
+<script src="../ga4.js"></script>
+<script>
+  GA4.init();
+  GA4.trackEvent('game_app_loaded', { game_name: 'gum_de_byon_modern' });
+</script>
 <style>
   :root {
     --glass-bg: rgba(15, 23, 42, 0.55);
@@ -426,84 +432,6 @@
 </div>
 
 <script>
-// =========================================================
-//  GA4 動的ローダー (../config.ini から測定IDを取得)
-// =========================================================
-async function initGA4FromConfig(configPath = '../config.ini') {
-  try {
-    const res = await fetch(configPath, { cache: 'no-store' });
-    if (!res.ok) return null;
-
-    const text = await res.text();
-    const measurementId = parseMeasurementIdFromIni(text);
-    if (!measurementId || !/^G-[A-Z0-9]+$/i.test(measurementId)) {
-      return null;
-    }
-
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function gtag() {
-      window.dataLayer.push(arguments);
-    };
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
-    document.head.appendChild(script);
-
-    window.gtag('js', new Date());
-    window.gtag('config', measurementId, {
-      page_title: document.title,
-      page_location: window.location.href
-    });
-
-    return measurementId;
-  } catch (err) {
-    // file:// 直開きや config.ini 未配置時はゲーム進行を妨げない
-    return null;
-  }
-}
-
-function parseMeasurementIdFromIni(iniText) {
-  let inGa4Section = false;
-  for (const rawLine of iniText.split(/\r?\n/)) {
-    const line = rawLine.replace(/^\uFEFF/, '').split('#')[0].split(';')[0].trim();
-    if (!line) continue;
-
-    const sectionMatch = line.match(/^\[([^\]]+)\]$/);
-    if (sectionMatch) {
-      inGa4Section = sectionMatch[1].trim().toLowerCase() === 'ga4';
-      continue;
-    }
-
-    const kvMatch = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
-    if (!kvMatch) continue;
-
-    const key = kvMatch[1].trim().toLowerCase();
-    const value = kvMatch[2].trim().replace(/^["']|["']$/g, '');
-
-    if (
-      (inGa4Section && (key === 'measurement_id' || key === 'ga4_id' || key === 'id')) ||
-      key === 'ga4_measurement_id'
-    ) {
-      return value;
-    }
-  }
-  return null;
-}
-
-function trackGameEvent(eventName, params = {}) {
-  if (typeof window.gtag === 'function') {
-    window.gtag('event', eventName, params);
-  }
-}
-
-// 起動時に ../config.ini を読み込み
-initGA4FromConfig('../config.ini').then((id) => {
-  if (id) {
-    trackGameEvent('game_app_loaded', { game_name: 'gum_de_byon_modern' });
-  }
-});
-
 // =========================================================
 //  Web Audio API サウンドエンジン
 // =========================================================
@@ -964,7 +892,7 @@ startBtn.addEventListener('click', () => {
   player.squashX = 0.75;
   player.squashY = 1.3;
   sound.playBoing(1, false);
-  trackGameEvent('game_start', { mode: 'modern_vertical' });
+  GA4.trackEvent('game_start', { mode: 'modern_vertical' });
 });
 
 retryBtn.addEventListener('click', () => {
@@ -976,7 +904,7 @@ retryBtn.addEventListener('click', () => {
   player.squashX = 0.75;
   player.squashY = 1.3;
   sound.playBoing(1, false);
-  trackGameEvent('game_start', { mode: 'modern_vertical_retry' });
+  GA4.trackEvent('game_start', { mode: 'modern_vertical_retry' });
 });
 
 restartBtn.addEventListener('click', () => {
@@ -1075,7 +1003,7 @@ function triggerGameOver() {
   document.getElementById('resultComment').textContent = comment;
   gameOverOverlay.classList.remove('hidden');
 
-  trackGameEvent('game_over', {
+  GA4.trackEvent('game_over', {
     altitude: maxAltitude,
     best_altitude: bestAltitude,
     max_combo: maxCombo

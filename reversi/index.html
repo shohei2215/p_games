@@ -5,44 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>オセロ（リバーシ）- PC・スマホ最適化＆1万回学習AI</title>
 
-  <!-- Google Analytics 4 (GA4) 動的ローダー（../config.ini または ./config.ini から測定IDを読み込み） -->
+  <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
+  <script src="../ga4.js"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-
-    async function initAnalyticsFromIni() {
-      const candidatePaths = ['../config.ini', './config.ini'];
-      for (const path of candidatePaths) {
-        try {
-          const res = await fetch(path, { cache: 'no-store' });
-          if (!res.ok) continue;
-          const text = await res.text();
-          const match = text.match(/^\s*ga4_measurement_id\s*=\s*([^\s;#]+)/m);
-          const measurementId = match ? match[1].trim() : '';
-
-          if (measurementId && measurementId !== 'G-XXXXXXXXXX') {
-            const script = document.createElement('script');
-            script.async = true;
-            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
-            document.head.appendChild(script);
-
-            gtag('js', new Date());
-            gtag('config', measurementId, { anonymize_ip: true });
-          }
-          break;
-        } catch (e) {
-          // 次の候補パスを試行
-        }
-      }
-    }
-
-    initAnalyticsFromIni();
-
-    function sendAnalyticsEvent(eventName, params) {
-      if (typeof gtag === 'function') {
-        gtag('event', eventName, params || {});
-      }
-    }
+    GA4.init();
   </script>
   <style>
     * { box-sizing: border-box; }
@@ -1687,7 +1653,7 @@
         } else {
           turnBadgeEl.textContent = `終局：引き分け（${black} 対 ${white}）`;
         }
-        sendAnalyticsEvent("reversi_game_end", {
+        GA4.trackEvent("reversi_game_end", {
           result: resultLabel,
           player_score: black,
           cpu_score: white,
@@ -1905,26 +1871,26 @@
 
     // イベントリスナー登録＆初回起動
     supportModeSelect.addEventListener("change", () => {
-      sendAnalyticsEvent("reversi_change_support", {
+      GA4.trackEvent("reversi_change_support", {
         support_mode: supportModeSelect.value
       });
       recalculateBestMoveForPlayer();
       render();
     });
     assistCheckbox.addEventListener("change", () => {
-      sendAnalyticsEvent("reversi_toggle_assist", {
+      GA4.trackEvent("reversi_toggle_assist", {
         enabled: assistCheckbox.checked
       });
       render();
     });
     document.getElementById("reset-btn").addEventListener("click", () => {
-      sendAnalyticsEvent("reversi_restart", {
+      GA4.trackEvent("reversi_restart", {
         cpu_level: cpuLevelSelect.value
       });
       initGame();
     });
     runSimBtn.addEventListener("click", () => {
-      sendAnalyticsEvent("reversi_run_training", {
+      GA4.trackEvent("reversi_run_training", {
         total_games_before: tunedParams.totalGames
       });
       runTenThousandTraining();

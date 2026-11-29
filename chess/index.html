@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AIサポート付きブラウザチェス</title>
 
-  <!-- =========================================================================
-       Google Analytics 4 (GA4) 設定 (GitHub Pages: ./chess/index.html 用)
-       ※公開前に 'G-XXXXXXXXXX' をご自身のGA4測定IDに置き換えてください
-       ========================================================================= -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H1BRMWYGT1"></script>
+  <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
+  <script src="../ga4.js"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-H1BRMWYGT1', {
-      page_title: 'AIマスターチェス',
-      page_path: '/chess/index.html'
+    GA4.init({
+      config: {
+        page_title: 'AIマスターチェス',
+        page_path: '/chess/index.html'
+      },
+      defaultParams: {
+        game_title: 'chess'
+      }
     });
   </script>
 
@@ -329,11 +328,9 @@
   <script>
     /**
      * =========================================================================
-     * 0. Google Analytics 4 (GA4) 安全イベント計測ヘルパー
+     * 0. ゲーム設定パラメータ取得ヘルパー（GA4 計測用）
      * =========================================================================
      */
-    const GA_GAME_TITLE = 'chess';
-
     function getNormalizedGameMode() {
       const rawMode = document.getElementById('game-mode')?.value || 'human-white';
       const modeMap = {
@@ -347,23 +344,6 @@
 
     function getCurrentAiDepth() {
       return parseInt(document.getElementById('ai-depth')?.value || '2', 10);
-    }
-
-    /**
-     * オフライン・広告ブロッカー・測定ID未設定時でもエラーを出さずにGA4へイベント送信
-     */
-    function trackGameEvent(eventName, params = {}) {
-      try {
-        if (typeof gtag === 'function') {
-          gtag('event', eventName, {
-            game_title: GA_GAME_TITLE,
-            ...params
-          });
-        }
-      } catch (err) {
-        // 計測エラーでゲーム進行を妨げないよう握りつぶす
-        console.debug('[GA4 skipped]', eventName, err);
-      }
     }
 
     /**
@@ -766,7 +746,7 @@
       rebuildPositionHistory();
       renderBoard();
       updateUI();
-      trackGameEvent('game_start', {
+      GA4.trackEvent('game_start', {
         game_mode: getNormalizedGameMode(),
         ai_depth: getCurrentAiDepth()
       });
@@ -1030,7 +1010,7 @@
           reasonEl.textContent = `理由: ${reason}`;
 
           if (forceShow) {
-            trackGameEvent('ai_hint_used', {
+            GA4.trackEvent('ai_hint_used', {
               hint_type: hintSource,
               move_number: game.history().length + 1,
               suggested_move: bestMove.san
@@ -1344,7 +1324,7 @@
         updateStatusBanner('終局：引き分け', 'amber');
       }
 
-      trackGameEvent('game_end', {
+      GA4.trackEvent('game_end', {
         game_mode: getNormalizedGameMode(),
         ai_depth: getCurrentAiDepth(),
         result: result,
@@ -1421,7 +1401,7 @@
       const mode = document.getElementById('game-mode').value;
       isBoardFlipped = (mode === 'human-black');
 
-      trackGameEvent('game_start', {
+      GA4.trackEvent('game_start', {
         game_mode: getNormalizedGameMode(),
         ai_depth: getCurrentAiDepth()
       });
@@ -1442,7 +1422,7 @@
         isBoardFlipped = false;
       }
 
-      trackGameEvent('mode_change', {
+      GA4.trackEvent('mode_change', {
         game_mode: getNormalizedGameMode(),
         ai_depth: getCurrentAiDepth()
       });

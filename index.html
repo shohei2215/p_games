@@ -6,43 +6,17 @@
   <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走） | 公式サイト</title>
   <meta name="description" content="AI最善手サポート付きオセロ・チェスや、爽快アクション『ゴムdeびょーん』『チャリ走』をPC・スマホで無料プレイできるブラウザゲーム集。" />
 
-  <!-- Google Analytics 4 (GA4) 動的ローダー（./config.ini から測定IDを読み込み） -->
+  <!-- Google Analytics 4 (GA4) 共通ローダー（./config.ini から測定IDを読み込み） -->
+  <script src="./ga4.js"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-
-    async function initAnalyticsFromIni() {
-      try {
-        const res = await fetch('./config.ini', { cache: 'no-store' });
-        if (!res.ok) return;
-        const text = await res.text();
-        const match = text.match(/^\s*ga4_measurement_id\s*=\s*([^\s;#]+)/m);
-        const measurementId = match ? match[1].trim() : '';
-
-        if (measurementId && measurementId !== 'G-XXXXXXXXXX') {
-          const script = document.createElement('script');
-          script.async = true;
-          script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
-          document.head.appendChild(script);
-
-          gtag('js', new Date());
-          gtag('config', measurementId, { anonymize_ip: true });
-        }
-      } catch (e) {
-        // ローカル直接閲覧時などは通信エラーを無視してゲーム動作を継続
-      }
-    }
-
-    initAnalyticsFromIni();
+    GA4.init();
 
     // ゲーム選択クリックをGA4カスタムイベントとして記録
     function trackGameSelect(gameName, sourceArea) {
-      if (typeof gtag === 'function') {
-        gtag('event', 'select_game', {
-          game_name: gameName,
-          source_area: sourceArea
-        });
-      }
+      GA4.trackEvent('select_game', {
+        game_name: gameName,
+        source_area: sourceArea
+      });
     }
   </script>
   <style>

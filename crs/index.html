@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>チャリ走DX</title>
 
-    <!-- =====================================================================
-         Google Analytics 4 (GA4 / gtag.js) 基盤初期化
-         ※ 測定IDは起動時に外部の ../config.ini から非同期で取得して動的ロードします
-    ====================================================================== -->
+    <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
+    <script src="../ga4.js"></script>
     <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
-        gtag('js', new Date());
+        GA4.init({
+            config: {
+                send_page_view: true,
+                app_name: 'ChariSoDX_WebGame'
+            }
+        });
     </script>
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -193,186 +194,6 @@
     </div>
 
     <script>
-        /**
-         * =====================================================================
-         * config.ini パーサー ＆ GA4 / GTM イベント計測ラッパーシステム
-         * （UIは非表示とし、裏側で静かに計測・コンソールログ出力を行う）
-         * =====================================================================
-         */
-        const GA4Tracker = (function () {
-            const DEFAULT_PLACEHOLDER_ID = 'G-XXXXXXXXXX';
-            let currentMeasurementId = DEFAULT_PLACEHOLDER_ID;
-            let isConfigured = false;
-            let isConfigLoaded = false;
-            let loadedScriptId = null;
-            let eventQueue = []; // config.ini 読込完了前に発生したイベントの一時キュー
-
-            /**
-             * 標準的な INI フォーマット文字列をパースしてオブジェクト化する
-             */
-            function parseIniConfig(iniText) {
-                const result = { _global: {} };
-                let currentSection = '_global';
-                const lines = iniText.split(/\r?\n/);
-
-                for (const rawLine of lines) {
-                    const line = rawLine.trim();
-                    if (!line || line.startsWith(';') || line.startsWith('#')) {
-                        continue;
-                    }
-                    const sectionMatch = line.match(/^\[([^\]]+)\]$/);
-                    if (sectionMatch) {
-                        currentSection = sectionMatch[1].trim().toLowerCase();
-                        if (!result[currentSection]) {
-                            result[currentSection] = {};
-                        }
-                        continue;
-                    }
-                    const eqIndex = line.indexOf('=');
-                    if (eqIndex !== -1) {
-                        const key = line.slice(0, eqIndex).trim().toLowerCase();
-                        let val = line.slice(eqIndex + 1).trim();
-                        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-                            val = val.slice(1, -1);
-                        }
-                        result[currentSection][key] = val;
-                    }
-                }
-                return result;
-            }
-
-            /**
-             * パース済み INI オブジェクトから GA4 測定ID を抽出する
-             */
-            function extractMeasurementId(parsedIni) {
-                const candidateSections = ['ga4', 'analytics', 'google_analytics', '_global'];
-                const candidateKeys = ['measurement_id', 'ga4_measurement_id', 'ga_id', 'tracking_id', 'id'];
-
-                for (const sec of candidateSections) {
-                    if (!parsedIni[sec]) continue;
-                    for (const key of candidateKeys) {
-                        if (parsedIni[sec][key]) {
-                            return parsedIni[sec][key];
-                        }
-                    }
-                }
-                return DEFAULT_PLACEHOLDER_ID;
-            }
-
-            /**
-             * 有効な GA4 測定ID（G-XXXXXXXXXX 形式かつプレースホルダーでないか）を判定
-             */
-            function isValidGA4Id(id) {
-                if (!id || id === DEFAULT_PLACEHOLDER_ID) return false;
-                return /^G-[A-Z0-9]{4,}$/i.test(id);
-            }
-
-            /**
-             * 起動時に外部の ../config.ini を非同期フェッチする
-             */
-            async function loadExternalConfigIni() {
-                try {
-                    const response = await fetch(`../config.ini?t=${Date.now()}`, { cache: 'no-store' });
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
-                    }
-                    const iniText = await response.text();
-                    const parsed = parseIniConfig(iniText);
-                    const extractedId = extractMeasurementId(parsed);
-                    applyMeasurementId(extractedId, '../config.ini 読込成功');
-                } catch (err) {
-                    // プレビュー環境や config.ini 未配置時はエラーを出さず安全に Dry-Run へフォールバック
-                    applyMeasurementId(DEFAULT_PLACEHOLDER_ID, '../config.ini 未検出のためフォールバック');
-                }
-            }
-
-            /**
-             * 測定IDを適用し、有効な場合は gtag.js を動的注入して初期化する
-             */
-            function applyMeasurementId(rawId, sourceLabel) {
-                const normalizedId = (rawId || DEFAULT_PLACEHOLDER_ID).trim();
-                currentMeasurementId = normalizedId;
-                isConfigured = isValidGA4Id(normalizedId);
-
-                if (isConfigured) {
-                    if (loadedScriptId !== normalizedId) {
-                        const gaScript = document.createElement('script');
-                        gaScript.async = true;
-                        gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(normalizedId)}`;
-                        document.head.appendChild(gaScript);
-                        loadedScriptId = normalizedId;
-                    }
-                    window.gtag('config', normalizedId, {
-                        send_page_view: true,
-                        app_name: 'ChariSoDX_WebGame'
-                    });
-                    console.debug(`[GA4Tracker] ${sourceLabel}: ${normalizedId} (LIVE)`);
-                } else {
-                    console.debug(`[GA4Tracker] ${sourceLabel}: Dry-Runモードで動作中`);
-                }
-
-                isConfigLoaded = true;
-                flushEventQueue();
-            }
-
-            /**
-             * 実際のディスパッチ処理（dataLayerプッシュ + gtag送信）
-             */
-            function dispatchEventNow(eventName, enrichedParams) {
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                    event: eventName,
-                    ga4_measurement_id: currentMeasurementId,
-                    ga4_params: enrichedParams
-                });
-
-                if (isConfigured && typeof window.gtag === 'function') {
-                    window.gtag('event', eventName, enrichedParams);
-                } else {
-                    console.debug(`[GA4 Dry-Run] Event: "${eventName}"`, enrichedParams);
-                }
-            }
-
-            /**
-             * config.ini 読込完了後にキュー内のイベントを順次送信
-             */
-            function flushEventQueue() {
-                while (eventQueue.length > 0) {
-                    const item = eventQueue.shift();
-                    dispatchEventNow(item.eventName, item.enrichedParams);
-                }
-            }
-
-            /**
-             * GA4およびGTM(dataLayer)へ安全にイベントを送信する共通関数
-             */
-            function trackGA4Event(eventName, params = {}) {
-                try {
-                    const enrichedParams = {
-                        ...params,
-                        page_title: document.title,
-                        timestamp_ms: Date.now()
-                    };
-
-                    if (!isConfigLoaded) {
-                        eventQueue.push({ eventName, enrichedParams });
-                        return;
-                    }
-                    dispatchEventNow(eventName, enrichedParams);
-                } catch (err) {
-                    console.warn('[GA4Tracker] イベント計測中にエラーが発生しましたがゲーム進行を継続します:', err);
-                }
-            }
-
-            // 起動即時に ../config.ini の読み込みを開始
-            loadExternalConfigIni();
-
-            return { trackGA4Event };
-        })();
-
-        // グローバルからも直接呼び出せるように公開
-        window.trackGA4Event = GA4Tracker.trackGA4Event;
-
         /**
          * =====================================================================
          * チャリ走DX - ゲームロジック本体
@@ -643,7 +464,7 @@
                 hudBest.textContent = `BEST: ${String(bestScores[gameMode]).padStart(4, '0')}m`;
 
                 // GA4: level_start イベント送信
-                window.trackGA4Event('level_start', {
+                GA4.trackEvent('level_start', {
                     level_name: gameMode === 'infinite' ? 'infinite_jump_mode' : 'normal_2jump_mode',
                     game_mode: gameMode
                 });
@@ -709,7 +530,7 @@
                 gameoverScreen.classList.remove('hidden');
 
                 // GA4: level_end イベント送信（ジャンプ総数やプレイ時間もまとめて送信）
-                window.trackGA4Event('level_end', {
+                GA4.trackEvent('level_end', {
                     level_name: gameMode === 'infinite' ? 'infinite_jump_mode' : 'normal_2jump_mode',
                     game_mode: gameMode,
                     score: finalMeters,
@@ -749,7 +570,7 @@
                     if (currentMeters >= m && !achievedMilestones.has(m)) {
                         achievedMilestones.add(m);
                         showMilestoneToast(m);
-                        window.trackGA4Event('unlock_achievement', {
+                        GA4.trackEvent('unlock_achievement', {
                             achievement_id: `distance_${m}m_${gameMode}`,
                             game_mode: gameMode,
                             milestone_meters: m
@@ -1076,7 +897,7 @@
 
             // UIボタンイベント登録
             bindActionButton(btnNormalMode, () => {
-                window.trackGA4Event('select_content', {
+                GA4.trackEvent('select_content', {
                     content_type: 'game_mode',
                     item_id: 'normal_2jump_mode'
                 });
@@ -1084,7 +905,7 @@
             });
 
             bindActionButton(btnInfiniteMode, () => {
-                window.trackGA4Event('select_content', {
+                GA4.trackEvent('select_content', {
                     content_type: 'game_mode',
                     item_id: 'infinite_jump_mode'
                 });
